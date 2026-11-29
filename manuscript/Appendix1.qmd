@@ -1,5 +1,5 @@
 ---
-title: "Appendix 1 — Comparision of DCA Curves from Reported Scalars and Test Data"
+title: "Appendix 1: Corrected for landscape prevalence DCA Curves from Evaluation Data and Reported Scalars give Comparable Results"
 format:
   html: default
   pdf:
@@ -28,15 +28,16 @@ library(lsed)                                                                 # 
 for (f in list.files(file.path(HERE, "R"), "^fn_.*\\.R$", full.names = TRUE)) source(f)  # local figure palette & theme
 ```
 
-**Situation** The summary route (reconstruct a decision curve from a model's reported PR-AUC via a binormal ROC) is cheap but assumes a curve shape. 
-Wheras the per-point route (reweight the held-out predictions to the target prevalence) is exact but needs the raw predictions. 
-Here we determine whether the two values disagree substantially. 
+**Situation.** The summary route (reconstruct a decision curve from a model's reported PR-AUC via a binormal ROC) requires only a reported PR-AUC but makes distributional assumptions. 
+The per-point route (reweight the held-out predictions to the target prevalence) is exact but requires the raw predictions. 
+Here we test whether the two routes disagree substantially. 
 
-**Experiment.** For 128 SDMs of *E. coloradense* spanning presence:absence ratios from 1:1 to 1:30, we computed both decision curves at a target landscape prevalence and recorded their difference.
+**Experiment.** For 128 SDMs of *E. coloradense* spanning presence:absence ratios from 1:1 to 1:50, we computed decision curves at a target landscape prevalence and recorded their difference.
 Defined as: `gap = net benefit (summary) − net benefit (exact)`, and averaged over a prevalence-relative threshold window. 
 We then (i) held the target landscape prevalence at 2.5% and varied the P:A ratio. 
-Additionally we (ii) swept the target prevalence from 1% to 50% to determine if this trend prevailed across ratios.
-Each model's binormal was anchored to its own reported PR-AUC at its evaluation prevalence; the gap is a median across replicate seeds.
+Then we (ii) swept the target prevalence from 1% to 50% to determine if this trend prevailed across ratios.
+Each model's binormal was anchored to its own reported PR-AUC at its evaluation prevalence. 
+The gap is a median across replicate seeds.
 
 ```{r ratio-sweep}
 #| include: false
@@ -85,7 +86,7 @@ plot_gap <- function(xvar, xlab) {
     geom_smooth(aes(weight = n), method = "loess", se = TRUE, colour = cda_cols[["sweep_trend"]], linewidth = 0.7, show.legend = FALSE) +
     scale_size_area(max_size = 4) +
     labs(x = xlab, y = "Mean net-benefit gap  (summary - exact)",
-         title = sprintf("Summary-vs-exact decision-curve gap at %.1f%% prevalence", 100 * PI),
+         title = sprintf("Summary-vs-exact DC gap at %.1f%% prevalence", 100 * PI),
          subtitle = "Exploratory, one point per hold-out model; point size = hold-out n. Above 0 = summary route optimistic.") +
     theme_cda()
 }
@@ -100,7 +101,7 @@ The model's calibration has no effect (hold-out cox intercept, Spearman $\approx
 
 ```{r}
 #| label: fig-gap-ratio
-#| fig-cap: "At a fixed 2.5% target, the summary route is optimistically biased for models evaluated at balanced ratios and converges on the exact curve as the design ratio approaches landscape rarity."
+#| fig-cap: "At a fixed 2.5% target, the summary route is optimistically biased for models evaluated at balanced ratios and converges on the exact curve as the design ratio approaches landscape prevlance."
 p_ratio
 ```
 
@@ -174,9 +175,10 @@ ggsave(file.path(HERE, "figures", "gap_collapse_test.png"), p_collapse, width = 
 
 ```{r}
 #| label: fig-gap-target
-#| fig-cap: "Sweeping the target prevalence, every ratio's gap bottoms out where the target equals that ratio's own evaluation prevalence (dots). Flip the target to 50% and balanced models thrive while rare-tuned models suffer — the mirror of the 2.5% case."
+#| fig-cap: "Sweeping the target prevalence, every ratio's gap is minimised where the target equals that ratio's own evaluation prevalence (dots). Flip the target to 50% and balanced models thrive while rare-tuned models suffer, the mirror of the 2.5% case."
 p_target
 ```
 
 **Conclusion** 
-When, the model was trained on a presence:absence ratio that differs vastly from the landscape prevalence of the taxon (e.g. 1:1), use the per-point calculation for DCAs.. 
+When, the model was trained on a presence:absence ratio that differs vastly from the landscape prevalence of the taxon (e.g. 1:1), use the per-point calculation for DCAs. 
+However, the use of scalars is justifiable in the absences of evaluation data. 

@@ -386,11 +386,12 @@ Further pseudo-absences, may be located far enough in environmental or geographi
 
 A consequence of this relationship is that model results are expected to be less optimistic, models are expected to be less performant within the AOA than across the entire background landscape, because these easily-discerned absences inflate whole-landscape performance metrics (Lobos). 
 To calculate a DCA curve for the area of applicability a user will require the evaluation set predictions, training data, and raster covariates (to create the AOA mask, if not produced already) the procedure outlined in section "Using Per-point Predictions" and test data that fall within the AOA. 
-A user should also redefine their expected prevalence of the species within this subset of the landscape using the raster surfaces depicting the AOA. 
-Across 128 models, restricting to the area of applicability lowered ROC-AUC by a median of ~25% and more than halved PR-AUC (from 0.61 to 0.25 at 5% prevalence); apparent skill shrinks sharply, yet net benefit stays positive at the decision-relevant thresholds (Appendix 2).
+A user should also redefine their expected prevalence of the species within this subset of the landscape using the raster surfaces depicting the AOA; in nearly all scenarios the expected prevance within the AOA should be higher than across the entire landscape. 
+Across 128 models, restricting to the area of applicability lowered ROC-AUC by a median of ~25% and more than halved PR-AUC (from 0.61 to 0.25 at 5% prevalence); while the apparent skill shrinks sharply, yet net benefit stays positive at the decision-relevant thresholds (Appendix 2) and the models are likely to maintain their utility for users. 
 
 Note that AOAs are shaped as a function of the hyperdimensional space of independent variables. 
-Hence, models with fewer covariates, are able to retain larger AOAs.
+Hence, models with fewer covariates, are able to retain larger AOAs (Appendix X). 
+Notably our work shows that model evaluation using train/evaluation hold-outs are susceptible to stochastic variation in the skill metrics, and models with fewer covariates - while having marginally lower skill are likely to be roughly equally performant. 
 
 ![Restricting the decision curve to the area of applicability (in-domain, blue) strips away the easy absences that inflate the whole-test estimate (naive, orange). The in-domain model still adds net benefit at the low, broad-survey thresholds relevant to a rare-species search, but less than the naive curve implies. Both curves recalculated at 5% prevalence](../figures/dca_aoa_inflation.png){#fig-aoa}
 
@@ -405,37 +406,33 @@ cox_int_pool   <- cal_summary$cox_int_pool;   cox_slope_pool <- cal_summary$cox_
 cox_int_in     <- cal_summary$cox_int_in;     cox_slope_in   <- cal_summary$cox_slope_in
 ```
 
-The naive and AOA-corrected curves both assume the model is perfectly calibrated — that a predicted suitability of 0.3 corresponds to a one-in-three chance of occupancy.
-Two distinct failures of that assumption behave very differently in a decision curve, and it is worth separating them.
+All DCA curves discussed so far assume the model is perfectly calibrated, i.e. that a predicted suitability of 0.66 corresponds to a two-in-three chance of suitable habitat.
+However, two modelling issues complicate these assumptions and have methods to be detected and ameliorated. 
 
-The first is *calibration bias*: the model systematically over- or under-states probability (a Cox calibration intercept away from zero, or slope away from one).
-A decision curve registers this directly, because the threshold $p_t$ and the predicted probability share a scale — rescaling the predictions slides sites across every threshold and moves the curve.
-This is precisely the information that rank-based metrics discard: PR-AUC and ROC-AUC are invariant to any monotone transformation of the predictions, so two models with identical discrimination but different calibration are indistinguishable by AUC yet separable by net benefit.
+The first issue is *calibration bias*: where a model systematically over- or under-states probability (a Cox calibration intercept away from zero, or slope away from one).
+This bias can be accomodated directly into a DCA directly, because the threshold $p_t$ and the predicted probability share a scale.
+Rescaling predictions moves every evaluation point across thresholds and moves the curve.
+Rank-based metrics (PR-AUC and ROC-AUC) are invariant to any monotone transformation of the predictions.
 
 Critically, calibration is a property of the area of applicability, not of the whole landscape.
-Pooled across the full hold-out our example model appears almost perfectly calibrated (slope `r sprintf("%.2f", cox_slope_pool)`), but that fit is dominated by the many far-extrapolation absences; restricted to the AOA — where the decision is actually made — the same model is over-extreme (slope `r sprintf("%.2f", cox_slope_in)`).
-Calibration should therefore be assessed, and any recalibration applied, within the AOA.
-Out of the AOA it cannot be assessed at all here: too few presences survive to estimate either a calibration slope or a stable curve.
 The direction of the effect matters for interpretation — overprediction erodes net benefit most at high thresholds, underprediction most at low thresholds [@vancalster2015calibration].
 This is a separate quantity from the summary-versus-per-point discrepancy of Appendix 1, which the calibration intercept does not drive; here calibration shifts the level of the curve itself rather than the gap between estimation routes.
 
-<!-- TODO (second failure mode — spatial mis-prediction — draft still pending):
-     The pooled DCA is blind to WHERE errors fall. Net benefit is a pooled count of true/false
-     positives, so two models with identical confusion matrices at every p_t have identical curves
-     no matter how their errors are arranged in space; no reformulation of the aggregated curve
-     recovers it. Detecting it needs residual autocorrelation (Moran's I / a correlogram across the
-     domain), not the DCA. The payoff is the bridge to the next section: when residuals cluster,
-     pixels stop being independent (assumption #3) and a patch is right or wrong as a unit — the
-     motivation for the Patch Formulation. Keep short; do not force it into the DCA. -->
+Secondly spatial bas may not be adequately addressed in the modelling process.
+Unfortunately, spatial biases cannot be addressed directly in DCA. 
+However, a correction using kriging regression, with bootstrap replicates, on model residuals of the evaluation set allow for mitigating this effect in the prediction surface itself. 
 
 ![Calibration is a within-AOA property. Raw SDM output (gold) and recalibrated probabilities (green) rank sites identically — so they share every AUC — yet their net benefit can differ, because the threshold $p_t$ and the predicted probability live on the same scale. Pooled across the whole hold-out the model looks well calibrated (Cox intercept `r sprintf("%.2f", cox_int_pool)`, slope `r sprintf("%.2f", cox_slope_pool)`), but that fit is dominated by the many far-extrapolation points; restricted to the area of applicability — where the decision is actually made — the model is over-extreme (slope `r sprintf("%.2f", cox_slope_in)`). Calibration should therefore be assessed, and the recalibration applied, inside the AOA. Out-of-AOA points are omitted: too few presences to estimate calibration or a stable curve. Curves at 5% prevalence.](../figures/dca_calibration.png){#fig-calibration}
 
 
 ### Patch Formulation 
 
+Thus far, one critical component of DCA has been unaddressed. 
+A DCA is used in the context of individual patients, i.e. discrete entities. 
+Thus far we have shown the utility of the models in reference to the landscape, but not for individual decisions. 
 The rationale above assumes a continuous landscape, however survey work and decisions are unlikely to be across the entire surface. 
 And further modifications to the DCA framework must be made to accomodate the structure of a landscape. 
-Indeed, while landcapes are modelled at the pixel level, management decisions are often made at the level of: timber stand, grazing allotment, or other unit, themselves often times defined by watersheeds. 
+Indeed, while landcapes are modelled at the pixel level, management decisions are made at the level of: grazing allotment, timber stand, stream reach, or other unit, themselves often times defined by watersheeds. 
 
 Here we show the benefit of using an SDM to visit discrete units of it's prediction. 
 
@@ -450,7 +447,7 @@ n_patches <- patch_summary$n_patches
 
 OVERVIEW S1
 
-Binarise the predictions, split into patches, subsplit patches into 'watersheds' (based on prediciton parameters), rather than true watersheds (caveat below). 
+Binarise the predictions surface, split into patches, subsplit patches into 'watersheds' (based on prediciton parameters), rather than true watersheds (caveat below). 
 The continuous predictions is converted into a surface via binarising at a threshold, here using sensitivity–specificity (`sens_spec` = `r sens_spec`) [dismo].
 Patches of suitable habitat are identified using rooks case connections, and using this mask, areas of heterogeneity of suitable habitat (i.e. oscillation in suitability), are identified prominence filter. 
 Patches known to be occupied are tagged, and the remaining patches of habitat, are know discrete (albeit often times adjacent) units for 'treatment', or for most of work survey. 
@@ -468,23 +465,24 @@ and ground-truth values are joined in.
 
 ### Combining Expert Opinions and the model
 
-A DCA defines, for a user, reasonable expectations when applying a model to a particular problem. 
+A DCA defines, for a user, reasonable expectations when applying a model to a particular decision. 
 However, it provides marginal strategy for implementation of the procedure itself. 
 To assist practicioners in dealing with the volume of patches, here we define a simple ranking metric. 
 
-$$\text{Rank}(x) = D_g + D_r + S + A + C$$
+$$\text{Rank}(x) = P + D_g + D_r + S + A + C$$
 
-where $D$ are distance terms, $D_g$ Geographic distance from a known population,  $D_r$ Resistance distance from a known population. 
+where $P$ is the mean predicted probability of suitability for each patch $D$ are distance terms, $D_g$ Geographic distance from a known population,  $D_r$ Resistance distance from a known population. 
 $S$ is historic survey intensity, areas with high intensity are unlikely to have undocumented populations. 
-And the final terms are operational, $A$ is accessibility to the patch and $C$ is the complementarity of the patch, i.e. how many more patches can be surveyed alongside it. 
+The final terms are operational, $A$ is accessibility to the patch and $C$ is the complementarity of the patch, i.e. how many more patches can be surveyed alongside it. 
+Each metric can take a varying weight term ($w$) to determine it's weighting in the ranking metrics.
 The formulations of each component are detailed in Appendix 7. 
 
 While we are of the opinion that expert opinion is the only suitable source for determining how distribute resources, e.g. field crews, to locations, this evidence-backed heuristic allows an efficient formal documentation and weighing of many considerations. 
-Minimising the time a decision maker requires to evaluate how they partition their resources. 
+Minimising the time a decision maker requires to evaluate, and document, how they partition their resources. 
 
 # Using DCA in your decisions
 
-To facilitate the uptake of our suggestions, we have prepared the package lsed (pronouced l-sed) available natively in [R](https://github.com/sagesteppe/lsed) and ported to [Python](https://github.com/sagesteppe/lsed-py). 
+To facilitate the uptake of our suggestions, we have prepared the package lsed (pronouced l-sed) developed natively in [R](https://github.com/sagesteppe/lsed) and ported to [Python](https://github.com/sagesteppe/lsed-py). 
 Our software builds on packages named dcurves in both programming langauges, and are available at: GITHUB MAIN LANDING PAGE [@sjoberg2025dcurves; @porwal_dcurves_2025]. 
 For users interested in using DCA using only summary PR-AUC values an interactive online calculator is available at GITHUB HERE.  
 We also have a developed a communication template, to convey the methods of our approach, and communicate your findings at GITHUB HERE. 
@@ -519,9 +517,9 @@ Data from the referred manuscript are available at [], and [].
 
 ### Appendices
 
-1) Comparision of DCA Curves from Reported Scalars and Test Data
-2) Correcting for the Models Area of Applicability
-3) Decision Curves are Resilient to mis-Estimations of Landscape Prevalence
+1) Corrected for landscape prevalence DCA Curves from Evaluation Data and Reported Scalars give Comparable Results
+2) Correcting DCA Curves to the Models Area of Applicability
+3) Decision Curves are Robust Against mis-Estimations of Landscape Prevalence
 4) Areas of Applicability Shrink as Function of the Number of Covariates in a Model
 5) Calculating a Default Plausibility Band for Repeated SDM's
 6) Watersheds of Habitat for Patch Creation
@@ -536,6 +534,7 @@ Conservation Biology: Research letter, - seems very good spot, but is likely too
 ### target reviewers:
 
 Jenica Allen
+Tom Kaye 
 
 \singlespace
 

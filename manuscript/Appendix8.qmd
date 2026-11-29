@@ -29,10 +29,10 @@ for (f in list.files(file.path(HERE, "R"), "^fn_.*\\.R$", full.names = TRUE)) so
 if (!exists("theme_cda")) theme_cda <- function() theme_minimal(base_size = 12)
 ```
 
-**Situation.** The decision curves of the main text are pooled over the landscape: net benefit is a sum of true- and false-positive counts, so it is invariant to *where* a model's errors fall.
-Two models with the same confusion matrix at every threshold have identical decision curves even if one scatters its errors at random and the other concentrates them in one drainage.
-A decision curve therefore cannot, by construction, reveal spatially structured mis-prediction.
-Here we give a simple diagnostic for it, and apply it to the example model.
+**Situation.** The decision curves of the main text are pooled over the landscape. Net benefit is a sum of true- and false-positive counts, so it is invariant to *where*, geographically, a model's errors fall.
+Two models with those same counts at every threshold have identical decision curves, even if one scatters its errors at random and the other concentrates them in one area.
+A decision curve therefore cannot reveal spatially structured mis-prediction.
+Here we give a simple diagnostic for such structure, and apply it to the example model.
 
 **Experiment.** The model predicts the probability of *suitable habitat*, not occupancy.
 We scored its prediction surface against the reviewed field points — the genuinely labelled presences and absences, not the pseudo-absence candidates that are model inputs — and took, at each point, the signed difference between the observed occurrence and the predicted suitability ($y - \hat p$).

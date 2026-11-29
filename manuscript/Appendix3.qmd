@@ -1,5 +1,5 @@
 ---
-title: "Appendix 3 - Decision Curves are Resilient to mis-Estimations of Landscape Prevalence"
+title: "Appendix 3: Decision Curves are Robust Against mis-Estimations of Landscape Prevalence"
 format:
   html: default
   pdf:
@@ -28,14 +28,16 @@ library(lsed)                                                                 # 
 for (f in list.files(file.path(HERE, "R"), "^fn_.*\\.R$", full.names = TRUE)) source(f)  # local figure palette & theme
 ```
 
-**Situation.** Every decision curve is anchored to an estimate of the taxon's landscape prevalence $\pi$.
-However, the true prevalence is unknown; and expected to higher inthe AOA than across the whole domain. 
-Hence, the user chosen prevalence might affect the estimated net benefit from the DCA curve. 
-Here we determine the affect the accuracy of the prevalence estimate has on DCA curves. 
+**Situation.** Every decision curve is anchored to an estimate of the phenomenon's landscape prevalence $\pi$.
+However, this true prevalence is unknown. 
+Hence, the user-chosen prevalence might affect the estimated net benefit from the DCA curve. 
+Further, the true prevalence is expected to be higher within the AOA than across the entire domain.
+Here we estimate the effect the accuracy of the prevalence estimate has on DCA curves, both across the whole domain and within the AOA. 
 
-**Experiment.** Using the per-point method, we recompute the decision curve for the example model across a plausible prevalence band in each context: **1–5% across the whole domain** and **2–10% within the AOA**. 
-For each context we swept $\pi$ across its band and recorded, at every threshold, the envelope of net benefit the SDM delivers and the envelope of the survey-all reference. 
-The width of each envelope is the sensitivity of the curve to the prevalence assumption; whether the SDM envelope stays above both references is whether the *decision* is sensitive to it.
+**Experiment.** Using the per-point method, we recompute the decision curve for the example model across a plausible prevalence band arcoss the entire domain and within the AOA: 1–5% across the whole domain and 2–10% within the AOA. 
+For each scenario we swept $\pi$ and recorded, at each threshold, the envelope of net benefit the SDM delivers alongside the envelope of the survey-all reference. 
+The width of each envelope is the sensitivity of the curve to the prevalence assumption. 
+Whether the SDM envelope stays above both references is whether the *decision* is sensitive to it.
 
 ```{r prevalence-sensitivity}
 #| include: false
@@ -93,23 +95,22 @@ ggsave(file.path(HERE, "figures", "dca_prevalence_sensitivity.png"), p_prev, wid
 ```
 
 **Result.** The two contexts have different sensitivity to prevalence uncertainty. 
-Across the whole domain the SDM envelope is narrow and sits entirely above both references through the whole decision-relevant range — at the "survey five to find one" threshold it spans only about `r sprintf("%.1f", whole_width)` percentage points of net benefit and never drops to the survey-none line. 
+Across the whole domain the SDM envelope is narrow and sits entirely above both references through the whole decision-relevant range.  
+At the "survey five to find one" threshold it spans only about `r sprintf("%.1f", whole_width)` percentage points of net benefit and never drops to the survey-none line. 
 The *decision* is robust: anywhere in the 1–5% band the model is worth using. 
 
-Within the AOA the same sweep produces a much wider envelope (about `r sprintf("%.1f", aoa_width)` points at the same threshold). 
-At the optimistic (10%) end of the band the in-domain curve keeps clear benefit through the relevant thresholds, but at the pessimistic (2%) end its lower edge drops below survey-none almost immediately`r if (!is.na(aoa_cross_pt)) sprintf(" (p_t ≈ %.0f%%)", aoa_cross_pt) else ""`. 
-The in-domain comparison retains only the hard absences, and net benefit scales with how much there is to find, so the curve is far more exposed to the prevalence estimate.
+Within the AOA the same sweep produces a wider envelope. 
 
 ```{r}
 #| label: fig-prevalence-sensitivity
-#| fig-cap: "Decision curves for the example model recomputed per-point across a plausible prevalence band. Each band is the net-benefit envelope as the assumed prevalence sweeps its range. The whole-domain curve is narrow and stays above both references, so the decision is insensitive to the prevalence estimate; the in-domain curve is wide and can cross the references."
+#| fig-cap: "Decision curves for the example model recomputed across the plausible prevalence band. Each band is the net-benefit envelope as the assumed prevalence sweeps its range. The whole-domain curve is narrow and stays above both references, so the decision is insensitive to the prevalence estimate; the in-domain curve is wide and can cross the references."
 p_prev
 ```
 
 ## A fixed-fraction view: a central estimate that is off by a set amount
 
 The band above shows what happens across a wide range of plausible prevalences. 
-A practitioner usually has a single working estimate and a worry of a different shape: *my estimate is probably in the right neighbourhood, but it could be off by a quarter, a half, three-quarters.* 
+However, a practitioner usually has a reasonable estimate of prevalence  and a hesitation of the effect of mis-estimate on the metrics: *my estimate is probably in the right neighbourhood, but it could be off by a quarter, a half, three-quarters.* 
 A manager who records 3% in the AOA when the truth is 6% has not used an implausible value, just one that is 50% low. 
 Here we fix a central true prevalence in each context (3% whole domain, 6% within AOA) and redraw the curve as the submitted estimate departs from it by ±25%, ±50% and ±75%.
 
@@ -167,8 +168,8 @@ p_mis <- ggplot(fx, aes(pt, nb, colour = errlab)) +
 ggsave(file.path(HERE, "figures", "dca_prevalence_misspecification.png"), p_mis, width = 9, height = 5, dpi = 150)
 ```
 
-Because the per-point action at a threshold does not depend on prevalence, misspecifying it does not change *which* sites you survey; it only distorts the net benefit you should anticipate. 
-This distortion is small where there is little to find and large where there is more: across the whole domain even a 75%-low estimate keeps the curve `r if (whole_worst_pos) "above survey-none throughout" else "near, but occasionally below, survey-none"`, so the model stays clearly worthwhile. 
+Because the per-point action at a threshold does not depend on prevalence, misspecifying it does not change *which* sites you survey; it only distorts the expected net benefit the treatment should deliver. 
+This distortion is small at low prevalences and larger at higher prevalences: across the whole domain even a 75%-low estimate keeps the curve `r if (whole_worst_pos) "above survey-none throughout" else "near, but occasionally below, survey-none"`, so the model stays clearly worthwhile. 
 Within the AOA the break-even threshold, where the drawn curve meets survey-none, moves from about `r sprintf("%.0f%%", a_true)` at the true 6% to roughly `r sprintf("%.0f%%", a_lo)` if the estimate is 50% low and `r sprintf("%.0f%%", a_hi)` if it is 50% high, so a modest error slides the apparent range of useful thresholds up or down by a meaningful margin.
 
 ```{r}
@@ -177,7 +178,7 @@ Within the AOA the break-even threshold, where the drawn curve meets survey-none
 p_mis
 ```
 
-**Conclusion.** It is worth buffering occurence points, to estimate the prevalence, and to calculate the area of AOA, using a GIS, to refine estimates. 
+**Conclusion.** It is worth spatially buffering occurence points, to estimate the prevalence, and to calculate the area of AOA to refine estimates. 
 Where the curve stays clear of the survey-all and survey-none references, as across the whole domain here, both a wide plausible range and a sizeable error in a central estimate leave the recommendation intact. 
 Within the AOA, whose narrower, harder comparison makes net benefit scale steeply with prevalence, the same uncertainty moves the break-even threshold enough to change the advice; pin the prevalence down before trusting the curve at selective thresholds. 
-In every case the prevalence estimate changes the net benefit you *expect*, not the sites the model tells you to survey at a given threshold.
+In every case the prevalence estimate changes only the net benefit you *expect*.
