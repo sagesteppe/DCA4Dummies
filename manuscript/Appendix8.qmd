@@ -34,11 +34,11 @@ Two models with those same counts at every threshold have identical decision cur
 A decision curve therefore cannot reveal spatially structured mis-prediction.
 Here we give a simple diagnostic for such structure, and apply it to the example model.
 
-**Experiment.** The model predicts the probability of *suitable habitat*, not occupancy.
-We scored its prediction surface against the reviewed field points — the genuinely labelled presences and absences, not the pseudo-absence candidates that are model inputs — and took, at each point, the signed difference between the observed occurrence and the predicted suitability ($y - \hat p$).
+**Experiment.** The model predicts the probability of *suitable habitat*, not occupancy, so an observed absence at a high-suitability site could in principle be suitable but unoccupied rather than a model error.
+Our field points are reviewed presences and absences within the surveyed clusters, not the pseudo-absence candidates used as model inputs; because these absences sit close to known occurrences they are unlikely to be dispersal-limited, so an absence reflects genuine unsuitability and the observed-minus-predicted difference ($y - \hat p$) is a meaningful residual.
 A positive difference is a site the model *under*-rates (occupied, low predicted suitability); a negative one is a site it *over*-rates.
-We first map these signed differences to see their magnitude and sign directly, then ask whether they are spatially structured by fitting an empirical variogram.
-If residuals are autocorrelated, the structured part can be interpolated — residual (regression) kriging — into a bias-correction surface and used to re-rank or flag management units; if they are not, there is nothing to interpolate and the exercise stops there.
+We first mapped these signed differences to see their magnitude and sign directly, then asked whether they are spatially structured by fitting an empirical variogram.
+If residuals are autocorrelated, the structured part can be interpolated by residual (regression) kriging into a bias-correction surface and used to re-rank or flag management units; if they are not, there is nothing to interpolate and the exercise stops there.
 
 ```{r residuals-compute}
 #| include: false

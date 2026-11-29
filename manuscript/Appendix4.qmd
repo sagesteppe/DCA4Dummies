@@ -33,12 +33,12 @@ It is defined by measuring how dissimilar each location is, in predictor space, 
 Because that dissimilarity is measured across *all* of a model's covariates, the AOA is a property of predictor-space geometry, not of the response. 
 Adding covariates, even uninformative ones, stretches the space the training sample must span, and a fixed, spatially clustered survey then fills proportionally less of it. 
 
-**Experiment.** Following the virtual-species convention (Grimmett et al. 2021), each replicate simulates a landscape of twelve spatially autocorrelated predictors and a rare species whose true niche depends on only the first three. 
-We drew a single clustered survey (one accessible core, as real occurrence data tend to be), then fit the same kind of SDM (a GLM) using the first $K$ covariates for $K = 2, 3, 4, 6, 8, 10, 12$.
-For each model we computed the AOA over the whole landscape with `CAST::aoa()` and recorded the fraction of the landscape inside it. 
-We scored every model two ways: with equal variable weights, and with the dissimilarity weighted by the fitted model's variable importance — passing the `caret` `train` object straight to `aoa()`, so the weights are `caret::varImp` (the GLM $|z|$ statistics), the CAST-recommended default that down-weights weak predictors. 
-Within a replicate everything but the number of covariates is held fixed, so any change in the AOA is attributable to dimensionality alone. 
-We repeated the whole simulation over ten random landscapes (seeds 1–10) to see how general the effect is.
+**Experiment.** Following the virtual-species convention (Grimmett et al. 2021), each replicate is one simulated landscape: twelve spatially autocorrelated predictors and a rare species whose true niche depends on only the first three. 
+Within each replicate we drew a single clustered survey, then fit a GLM using the first $K$ covariates for $K = 2, 3, 4, 6, 8, 10, 12$.
+For each model we computed the AOA with `CAST::aoa()` and recorded the fraction of the landscape inside it. 
+We scored every model two ways: with equal variable weights, and with the dissimilarity weighted by the fitted model's variable importance. 
+Within a replicate everything but the number of covariates was held fixed, so any change in the AOA is attributable to dimensionality alone. 
+We repeated the whole simulation over ten random landscapes (seeds 1–10) to see how general the effect was.
 
 ```{r simulate-aoa}
 #| include: false
@@ -125,10 +125,13 @@ p_bars <- ggplot(summ, aes(factor(K), mean, fill = weighting)) +
 ggsave(file.path(HERE, "figures", "aoa_covariate_bars.png"), p_bars, width = 7.5, height = 4.4, dpi = 150)
 ```
 
-**Result.** Averaged over the ten replicates, the equal-weight AOA falls from `r sprintf("%.0f%%", eq_lo)` of the landscape at two covariates to `r sprintf("%.0f%%", eq_hi)` at twelve. Crucially, importance weighting barely changes this `r sprintf("%.0f%%", im_lo)` down to `r sprintf("%.0f%%", im_hi)` and in all `r n_decline` of 10 replicates the importance-weighted AOA was still smaller at twelve covariates than at two (second figure). 
-Even though only three covariates truly define the species, the nine noise predictors carry enough spurious GLM importance that down-weighting them does not spare the AOA; weighting softens the collapse by only a few points, not away. 
-Geometrically (first figure) every model's in-domain region is anchored on the surveyed core, and the boundary contracts toward it as covariates are added: the low-dimensional models reach far across the map, the high-dimensional ones retreat to the environments the survey actually sampled.
-The decline is steepest over the first few covariates and then flattens, as later predictors add less fresh space once the easy coverage is spent.
+**Result.** Averaged over the ten replicates, the equal-weight AOA falls from `r sprintf("%.0f%%", eq_lo)` of the landscape at two covariates to `r sprintf("%.0f%%", eq_hi)` at twelve.
+Importance weighting barely changes this: the AOA still falls from `r sprintf("%.0f%%", im_lo)` to `r sprintf("%.0f%%", im_hi)`, and in all `r n_decline` of 10 replicates it was smaller at twelve covariates than at two (second figure).
+Only three covariates define the species, but the nine noise predictors carry enough spurious GLM importance that down-weighting them does not spare the AOA.
+Weighting softens the contraction by only a few points.
+Geometrically (first figure) every model's AOA is anchored on the surveyed core, and the boundary contracts toward it as covariates are added.
+Low-dimensional models reach far across the landscape; high-dimensional ones retreat to the environments the survey sampled.
+The decline is steepest over the first few covariates and then flattens, as later predictors add less new space once the easy coverage is spent.
 
 ```{r}
 #| label: fig-aoa-rings
@@ -142,4 +145,9 @@ p_rings
 p_bars
 ```
 
-**Conclusion.** The AOA is a dimensionality budget: every covariate a model carries is a direction in which the training sample must resemble the landscape, so richer models interpolate over less of it — and weighting the dissimilarity by variable importance, the obvious remedy, does not buy the budget back, because weak predictors retain enough spurious importance to keep spending it. This is the geometric counterpart to the skill downgrade of Appendix 2 and the shifting in-AOA prevalence of Appendix 3 — restricting to the AOA is more consequential, not less, for a many-covariate model. Prefer parsimonious covariate sets when a broad area of applicability matters, and always report the AOA alongside the model, because two models of equal apparent skill can apply to very different fractions of the same landscape.
+**Conclusion.** The AOA is a dimensionality budget: every covariate a model carries is a direction in which the training sample must resemble the landscape, so richer models interpolate over less of it.
+Weighting the dissimilarity by variable importance does not restore the budget, because weak predictors retain enough spurious importance to keep spending it.
+This is the geometric counterpart to the skill downgrade of Appendix 2 and the shifting in-AOA prevalence of Appendix 3.
+Restricting to the AOA is more consequential, not less, for a many-covariate model. 
+Prefer parsimonious covariate sets when a broad area of applicability matters.
+Always report the AOA alongside the model, because two models of equal apparent skill can apply to very different fractions of the same landscape.

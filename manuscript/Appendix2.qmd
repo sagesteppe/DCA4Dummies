@@ -32,16 +32,16 @@ for (f in list.files(file.path(HERE, "R"), "^fn_.*\\.R$", full.names = TRUE)) so
 However, far-away absences (or pseudo-absences) are easy to discriminate, inflating these metrics and masking the harder, decision-relevant separation of suitable habitat from the similar areas around it. 
 How much does restricting the analysis to the area of applicability decrease PR-AUC and ROC-AUC scores? 
 
-**Experiment.** We computed the Area of Applicability from the training presences only and labelled every evaluation set point as interpolation (`DI ≤ DI_thresh`) or extrapolation (`DI > DI_thresh`). 
-This split is nearly collinear with the outcome: presences and a few hard absences are in-domain, while the great majority of psuedo-absences, environmentally distant from any occurrence, fall out-of-domain. 
-We then scored each model two ways: *naive*, on the full hold-out, and *AOA-honest*, on the in-domain points only, reweighting both to the same prevalence so the only difference is which absences are considered. 
-Performance was compared with ROC-AUC (prevalence-invariant) across all 128 SDM models.
+**Experiment.** We computed the area of applicability from the training presences and labelled every evaluation set point as interpolation (`DI ≤ DI_thresh`) or extrapolation (`DI > DI_thresh`). 
+This split nearly coincides with the outcome: presences and a few hard absences are in-domain, while the great majority of pseudo-absences, environmentally distant from any occurrence, fall out-of-domain. 
+We then scored each model two ways: *naive*, on the full hold-out, and *AOA-corrected*, on the in-domain points only, reweighting both to the same prevalence so the only difference is which absences are considered. 
+Performance was also compared with ROC-AUC (prevalence-invariant) across all 128 SDM models.
 
 {{< include _aoa_downgrade.qmd >}}
 
-**Result.** Restricting to the in-domain region, where the model must separate presences from absences that *resemble* occupied habitat, lowers measured skill in `r sprintf("%.0f%%", pct_drop)` of `r n_models` models (median ROC-AUC `r sprintf("%.2f", med_full)` -> `r sprintf("%.2f", med_in)`). 
-The naive scalares are inflated by trivially rejecting the, far-from-suitable extrapolation absences. 
-In decision terms the effect is stark: the naive curve looks uniformly excellent, while the honest curve loses all value beyond a threshold of ~10%.
+**Result.** Restricting to the area of applicability, where the model must separate presences from absences that *resemble* occupied habitat, lowers measured skill in `r sprintf("%.0f%%", pct_drop)` of `r n_models` models (median ROC-AUC `r sprintf("%.2f", med_full)` -> `r sprintf("%.2f", med_in)`). 
+The naive scores are inflated by trivially rejecting absences far from suitable habitat.
+In decision terms the effect is stark: the naive curve looks uniformly excellent, while the AOA-corrected curve loses all value beyond a threshold of ~10%.
 
 ```{r}
 #| label: fig-aoa-inflation
@@ -49,8 +49,6 @@ In decision terms the effect is stark: the naive curve looks uniformly excellent
 p_aoa
 ```
 
-**Isolating it from ground truth.** This correction uses only the hold-out predictions and the presences-only dissimilarity index, hence an *a priori*, quantified penalty.
-Further it is orthogonal to the prevalence correction of Appendix 1 (that sets the baseline; this measures discrimination among the hard cases). 
-
 **Conclusion.** Report model skill restricted to the area of applicability. 
-The naive, whole-evaluation set number overstates decision-relevant performance, and this process can be completed readily in a matter of hours before any field work.
+The naive, whole-evaluation-set number overstates decision-relevant performance.
+The correction only takes a few hours and can be done before any field work.

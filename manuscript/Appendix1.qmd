@@ -32,12 +32,10 @@ for (f in list.files(file.path(HERE, "R"), "^fn_.*\\.R$", full.names = TRUE)) so
 The per-point route (reweight the held-out predictions to the target prevalence) is exact but requires the raw predictions. 
 Here we test whether the two routes disagree substantially. 
 
-**Experiment.** For 128 SDMs of *E. coloradense* spanning presence:absence ratios from 1:1 to 1:50, we computed decision curves at a target landscape prevalence and recorded their difference.
-Defined as: `gap = net benefit (summary) − net benefit (exact)`, and averaged over a prevalence-relative threshold window. 
-We then (i) held the target landscape prevalence at 2.5% and varied the P:A ratio. 
-Then we (ii) swept the target prevalence from 1% to 50% to determine if this trend prevailed across ratios.
-Each model's binormal was anchored to its own reported PR-AUC at its evaluation prevalence. 
-The gap is a median across replicate seeds.
+**Experiment.** For 128 SDMs spanning presence:absence ratios from 1:1 to 1:50, we computed the summary and per-point decision curves at a target landscape prevalence and recorded their gap.
+The gap is `net benefit (summary) − net benefit (exact)`, averaged over a prevalence-relative threshold window. 
+We then (i) held the target prevalence at 2.5% and varied the P:A ratio, and (ii) swept the target prevalence from 1% to 50% to see whether the trend held across ratios.
+Each model's binormal was anchored to its own reported PR-AUC at its evaluation prevalence, and each gap is a median across replicate seeds.
 
 ```{r ratio-sweep}
 #| include: false
@@ -96,12 +94,12 @@ ggsave(file.path(HERE, "figures", "sweep_gap_vs_ratio.png"), p_ratio, width = 7,
 ggsave(file.path(HERE, "figures", "sweep_gap_vs_cox.png"),   p_cox,   width = 7, height = 5, dpi = 150)
 ```
 
-**Result.** The discord, between the two methods to calculate DCA, is governed by the distance between a model's *evaluation* prevalence (set by its P:A ratio, natural prevalence $1/(1+\text{ratio})$) and the *target* prevalence.
-The model's calibration has no effect (hold-out cox intercept, Spearman $\approx `r sprintf("%.2f", spear_cox)`$).
+**Result.** The gap between the two methods is governed by the distance between a model's *evaluation* prevalence (set by its P:A ratio, natural prevalence $1/(1+\text{ratio})$) and the *target* prevalence.
+Calibration has no effect (hold-out Cox intercept, Spearman $\approx `r sprintf("%.2f", spear_cox)`$).
 
 ```{r}
 #| label: fig-gap-ratio
-#| fig-cap: "At a fixed 2.5% target, the summary route is optimistically biased for models evaluated at balanced ratios and converges on the exact curve as the design ratio approaches landscape prevlance."
+#| fig-cap: "At a fixed 2.5% target, the summary method is optimistically biased for models evaluated at balanced ratios and converges on the per-point curve as the design ratio approaches landscape prevalence."
 p_ratio
 ```
 
@@ -180,5 +178,5 @@ p_target
 ```
 
 **Conclusion** 
-When, the model was trained on a presence:absence ratio that differs vastly from the landscape prevalence of the taxon (e.g. 1:1), use the per-point calculation for DCAs. 
-However, the use of scalars is justifiable in the absences of evaluation data. 
+When a model was trained on a presence:absence ratio far from the landscape prevalence (e.g. 1:1), use the per-point method.
+The summary method is justifiable when no evaluation set is available. 
