@@ -139,11 +139,14 @@ prom <- fread(f_prom); surv <- fread(f_surv); land <- fread(f_land)
 npatch <- surv$n_patches[1]
 ```
 
+**Result.** We tested three ways for a data-intrinsic `delta`: the prominence spectrum, the grid resolution, and the shape of the raw surface.
+None names one.
+
 ## The prominence spectrum has no gap
 
 ```{r fig-survival}
 #| label: fig-delta-survival
-#| fig-cap: "Peak-survival curve: mean cores recovered per patch as delta rises. Each point is a count of cores whose prominence exceeds that delta (plus the one global peak). The curve is smooth and monotone — no plateau, no shoulder — so no single delta is singled out by the data. The dashed line is the Analyses.qmd default (0.05); the dotted line is the stopping-rule value derived below."
+#| fig-cap: "Peak-survival curve: mean cores recovered per patch as delta rises. Each point is a count of cores whose prominence exceeds that delta (plus the one global peak). The curve is smooth and monotone, with no plateau or shoulder, so the data single out no delta. The dashed line is the Analyses.qmd default (0.05); the dotted line is the stopping-rule value derived below."
 d_stop <- {
   g <- surv[round(delta, 3) %in% c(0.05, 0.10, 0.15, 0.20, 0.25)][order(-delta)]
   g[, added := c(NA, diff(peaks_per_patch))]       # cores gained by stepping delta DOWN into this row
@@ -157,13 +160,13 @@ ggplot(surv, aes(delta, peaks_per_patch)) +
   scale_x_continuous(breaks = seq(0, 0.25, 0.05)) +
   labs(x = expression("Prominence threshold  " * delta * "  (probability units)"),
        y = "Mean cores recovered per patch",
-       title = "Cores recovered per delta — a smooth decay, not a staircase with a step") +
+       title = "Cores recovered per delta: a smooth decay, not a staircase with a step") +
   theme_cda()
 ```
 
 ```{r fig-spectrum}
 #| label: fig-delta-spectrum
-#| fig-cap: "Pooled distribution of core prominences (log10, prominence > 1e-4). The regular comb is the prediction surface's 0.002 quantization (501 stored levels), not real modes; the envelope is a single monotone decay from the quantization floor out to ~0.3. No valley separates a noise cloud from a signal cloud — the signal is effectively scale-free."
+#| fig-cap: "Pooled distribution of core prominences (log10, prominence > 1e-4). The regular comb is the prediction surface's 0.002 quantization (501 stored levels), not real modes. The envelope is a single monotone decay from the quantization floor out to ~0.3, with no valley separating noise from signal."
 ggplot(prom[prominence > 1e-4], aes(log10(prominence))) +
   geom_histogram(bins = 60, fill = "grey55") +
   geom_vline(xintercept = log10(0.05), linetype = "dashed", colour = "grey30") +
@@ -182,17 +185,13 @@ knitr::kable(
   caption = "Peaks recovered per patch at representative delta values.")
 ```
 
-The merge rate falls monotonically as `delta` grows and never flattens into a plateau. 
-If a true noise/signal scale existed, flooding would quickly clear single-pixel noise, stall across an empty
-prominence gap, then resume as it dissolved genuine cores, leaving a dip in the merge rate. 
-There is no such dip. The log-prominence spectrum confirms it: a single decaying tail from the 0.002
-quantization floor outward, the only structure being the quantization comb.
-The surface has no characteristic prominence scale, so a *suitable* `delta` cannot be read from this prediction.
+The merge rate falls smoothly as `delta` grows and never flattens into a plateau.
+A noise/signal scale would show as a dip in the merge rate, where flooding stalls across an empty prominence gap.
+There is no such dip, and the log-prominence spectrum is a single decaying tail with no gap.
+The surface is a continuous gradient with no characteristic prominence scale.
 
-**The resolution is not the cause.** The filtration recovers ~31 genuine cores per patch at
-infinitesimal prominence, every saddle resolved; nothing is lost to the 9 m grid. The absence of a
-scale is a property of the modelled suitability, not of the method: cores nest continuously at all
-prominences, and such a surface cannot name a `delta`.
+**The resolution is not the cause.** The filtration recovers ~31 cores per patch at infinitesimal prominence, with every saddle resolved, so nothing is lost to the 9 m grid.
+The absence of a scale is a property of the modelled suitability, not of the method.
 
 ## Why the raw surface shows one tail, not two modes
 
@@ -203,34 +202,18 @@ suit_fr <- land[scope == "suitable>=0.45" & is.na(q), value]
 med_s   <- land[scope == "suitable>=0.45" & q == 0.5, value]
 ```
 
-These surfaces are raw model output, with no Platt correction and no AOA restriction. Landscape-wide
-that shows: `r sprintf("%.1f%%", 100*mass0)` of cells are exactly 0 and suitable habitat (≥0.45) is
-only `r sprintf("%.2f%%", 100*suit_fr)` of the map, with the suitable band decaying monotonically
-from the 0.45 floor (median `r sprintf("%.2f", med_s)`) out to 1.0. There is one absence mode at
-zero and no second presence mode: the positive class is too rare and the scores uncalibrated, so
-the relief `delta` competes against is a smooth skewed tail, not a two-hump (binormal) band.
+These surfaces are raw model output, with no Platt correction and no AOA restriction.
+Across the landscape, `r sprintf("%.1f%%", 100*mass0)` of cells are exactly 0 and suitable habitat (≥0.45) is only `r sprintf("%.2f%%", 100*suit_fr)` of the landscape, decaying smoothly from the 0.45 floor (median `r sprintf("%.2f", med_s)`) out to 1.0.
+There is one absence mode at zero and no second presence mode, so the relief `delta` competes against is a smooth, skewed tail.
 
-The binormal / "0.5 → ~0.9 band" intuition is not wrong; it is simply a property of a Platt-
-calibrated, AOA-restricted surface, where scores are probabilities and the comparison is presences
-versus *hard* in-domain absences. That surface is exactly what Appendix 2's AOA machinery isolates
-and is not what is delineated here. Whether that calibrated surface shows the prominence gap this raw one lacks remains to be tested.
+**Conclusion.** `delta` has no analytical optimum: the prominence spectrum of a raw SDM surface is a continuous gradient, as expected.
 
-## Recommendation: anchor `delta`, don't derive it
+Use the `delta` that gives a useful result for the decision at hand, and document the choice.
+Three anchors can set it, strongest first:
 
-Because no intrinsic scale exists, `delta` must import one. Three anchors, strongest first:
-
-1. **Noise model, `delta ≈ k·σ` (principled, pending inputs).** With a per-pixel predictive SD from
-   an ensemble, bootstrap, or CV-fold predictions, set `delta` so a core must out-rise what
-   prediction noise alone manufactures. This is the only route that makes `delta` an inference rather
-   than a subjective choice; it needs model spread not yet available.
-2. **Spatial-autocorrelation floor.** The variogram range of the prediction surface defines an
-   effective resolution; prominence accrued over shorter distances is spurious. Smoothing to that
-   range before taking prominence injects a defensible scale (and relocates the choice into the
-   bandwidth).
-3. **Operational, round, top-down (what to use now).** Search `delta` coarsely from the largest
-   sensible value downward in 0.05 steps `{0.25, 0.20, 0.15, 0.10, 0.05}`: round numbers are the
-   honest encoding of a subjective choice, and steps finer than 0.05 only carve rounding noise. Stop
-   stepping down when a decrement first adds more than one core per patch:
+1. **Noise model, `delta ≈ k·σ`.** Set `delta` from a per-pixel predictive SD, the only route that makes it an inference, though the model spread is not yet available.
+2. **Spatial-autocorrelation floor.** Smooth the surface to its variogram range before taking prominence, which injects a defensible scale but relocates the choice into the bandwidth.
+3. **Operational, round, top-down (what to use now).** Search `delta` from the largest sensible value downward in round 0.05 steps `{0.25, 0.20, 0.15, 0.10, 0.05}`, stopping when a decrement first adds more than one core per patch:
 
 ```{r stopping-rule}
 g <- surv[round(delta, 3) %in% c(0.05, 0.10, 0.15, 0.20, 0.25)][order(-delta)]
@@ -244,15 +227,5 @@ knitr::kable(g[, .(delta, `mean cores / patch` = round(peaks_per_patch, 2), `cor
 # d_stop is computed in fig-survival and reused here; it is the recommended operational default.
 ```
 
-With the current threshold (`sens_spec = 0.45`), that rule lands on `delta` = `r d_stop`, so only
-the most prominent, unambiguous cores split, and everything shallower is left whole. The 10-acre
-subpatch cap already bounds unit *size*, so
-`delta` need not carry the splitting load: running it coarse (few, high-confidence ecological splits)
-and letting the area cap handle the rest is the defensible posture when the data refuses to name a
-scale.
-
-**Conclusion.** The honest finding is a negative one, and it is worth stating plainly: for a raw SDM
-surface, the prominence threshold `delta` has no data-intrinsic optimum, because the core-prominence
-spectrum is a single smooth decay. `delta` is a useful but subjective heuristic; document it (round, coarse,
-top-down with the stopping rule above) until a predictive-SD surface lets it be set by `k·σ`, or a
-Platt-calibrated in-AOA surface is tested for the gap this raw one lacks.
+With the current threshold (`sens_spec = 0.45`), that rule lands on `delta` = `r d_stop`, so only the most prominent cores split and everything shallower is left whole.
+The 10-acre subpatch cap already bounds unit *size*, so `delta` can run coarse and leave the rest to the area cap.

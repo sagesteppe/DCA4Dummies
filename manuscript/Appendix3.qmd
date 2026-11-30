@@ -103,7 +103,7 @@ Within the AOA the same sweep produces a wider envelope.
 
 ```{r}
 #| label: fig-prevalence-sensitivity
-#| fig-cap: "Decision curves for the example model recomputed across the plausible prevalence band. Each band is the net-benefit envelope as the assumed prevalence sweeps its range. The whole-domain curve is narrow and stays above both references, so the decision is insensitive to the prevalence estimate; the in-domain curve is wide and can cross the references."
+#| fig-cap: "Decision curves for the example model recomputed across the feasible prevalence range. Each band is the net-benefit envelope as the assumed prevalence sweeps its range. The whole-domain curve is narrow and stays above both references, so the decision is insensitive to the prevalence estimate; the in-domain curve is wide and can cross the references."
 p_prev
 ```
 

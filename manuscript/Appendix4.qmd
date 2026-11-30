@@ -135,7 +135,7 @@ The decline is steepest over the first few covariates and then flattens, as late
 
 ```{r}
 #| label: fig-aoa-rings
-#| fig-cap: "Importance-weighted AOA boundaries for one virtual species and one clustered survey (grey points), fit with an increasing number of covariates. Each ring is a model's boundary (dissimilarity index = threshold); lighter rings use few covariates and enclose most of the landscape, darker rings use many and contract toward the surveyed core. The response is identical throughout — only the predictor-space dimensionality changes."
+#| fig-cap: "Importance-weighted AOA boundaries for one virtual species and one clustered survey (grey points), fit with an increasing number of covariates. Each ring is a model's boundary (dissimilarity index = threshold); lighter rings use few covariates and enclose most of the landscape, darker rings use many and contract toward the surveyed core. The response is identical throughout; only the predictor-space dimensionality changes."
 p_rings
 ```
 

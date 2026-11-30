@@ -101,7 +101,7 @@ Anchoring the band on ROC-AUC would require a ratio-specific spread; anchoring o
 
 ```{r}
 #| label: fig-band-calibration
-#| fig-cap: "Across-seed standard deviation of the reported metric within each fixed configuration (P:A ratio), one point per ratio, over the replicate seeds. Left: PR-AUC spread is near-constant (~3.8 points) regardless of design ratio, so a single pooled default (dashed) is defensible. Right: ROC-AUC spread collapses as the design grows rarer and the hold-out gains absences — the reason the band is anchored on the reported PR-AUC, not on ROC-AUC."
+#| fig-cap: !expr 'sprintf("Across-seed standard deviation of the reported metric within each fixed configuration (P:A ratio), one point per ratio, over the replicate seeds. Left: PR-AUC spread is near-constant (~%.1f points) regardless of design ratio, so a single pooled default (dashed) is defensible. Right: ROC-AUC spread collapses as the design grows rarer and the hold-out gains absences, which is why the band is anchored on the reported PR-AUC, not on ROC-AUC.", pr_sd_pts)'
 p_cal
 ```
 
@@ -175,5 +175,4 @@ p_band
 **Conclusion.**
 A decision curve reconstructed from a single reported PR-AUC should not be drawn as a bare line: the metric moves by a few points between train/test partitions, and that movement propagates through $\mu$ into the curve.
 Because the PR-AUC spread is near-constant across design ratios, a single pooled default (the partition-to-partition standard deviation of the reported metric) gives a defensible plausibility band without raw predictions or a model object.
-It is a sensitivity band, not a confidence interval; it would narrow to nothing only if the metric were known exactly.
 Where the band's lower edge stays clear of survey-all and survey-none, as for the example model here, the recommendation survives the uncertainty and the summary route can stand in for the per-point bootstrap it is shown to match.

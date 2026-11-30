@@ -105,18 +105,22 @@ p_vgm
 ```
 
 **Result.** The errors are small and, at the surveyed scale, spatially unstructured.
-The typical absolute difference is `r sprintf("%.2f", med_abs)` in probability units (mean `r sprintf("%.2f", mean_abs)`), and only `r n_big` of `r nrow(pts)` points miss by more than 0.5; over- and under-predictions roughly cancel, consistent with the near-calibrated pooled curve of the main text.
+The typical absolute difference is `r sprintf("%.2f", med_abs)` in probability units (mean `r sprintf("%.2f", mean_abs)`), and only `r n_big` of `r nrow(pts)` points miss by more than 0.5.
+Over- and under-predictions roughly cancel, consistent with the near-calibrated pooled curve of the main text.
 The signed-difference maps show large residuals of both signs sitting side by side rather than forming coherent patches.
-The variogram makes this quantitative: its semivariance equals the total sample variance (`r sprintf("%.3f", tot_var)`) from the shortest lag (`r sprintf("%.3f", gamma0)` at `r round(v$dist[1])` m) onward and never climbs — a pure-nugget field.
-There is therefore no structured residual component to interpolate: residual kriging here would return the global mean everywhere and correct nothing.
-
-We recommend the diagnostic regardless, because the finding is model- and data-specific.
-Where a model's residuals *are* autocorrelated, the signed-difference map and variogram will show it, and residual (regression) kriging can turn that structure into a bias-correction surface or a per-unit flag — a way to recover spatial mis-prediction that a decision curve cannot see.
-We simply did not find such structure in this dataset, which is unsurprising: the full occurrence set for this taxon is difficult to predict, and the residuals here behave as spatial noise.
+The variogram makes this quantitative: its semivariance equals the total sample variance (`r sprintf("%.3f", tot_var)`) from the shortest lag (`r sprintf("%.3f", gamma0)` at `r round(v$dist[1])` m) onward and never climbs, a pure-nugget field.
+There was no spatial structure in the residuals to interpolate.
 
 Two caveats bound the result.
-The predictions are read from the surface the model was trained on, so these are **in-sample** residuals and understate the true error; the proper comparison uses the held-out test partition from the train/test split, to be substituted when that file is recovered (see note below).
-And the field sample is confined to two small survey clusters, so this speaks only to within-cluster scales below about 2 km, not to broad-scale bias or to unsurveyed country — the same coverage limit that defines the area of applicability (Appendix 2).
+The predictions are read from the surface the model was trained on, so these are **in-sample** residuals and understate the true error.
+The held-out test partition from the train/test split will replace them when that file is recovered (see note below).
+The field sample is confined to two small survey clusters, so this speaks only to within-cluster scales below about 2 km, not to broad-scale bias or unsurveyed landscape.
+This is the same coverage limit that defines the area of applicability (Appendix 2).
+
+**Conclusion.** Run this residual diagnostic on any model, because the finding is specific to the model and data.
+Where a model's residuals *are* autocorrelated, the signed-difference map and variogram will show it.
+Residual (regression) kriging can then turn that structure into a bias-correction surface or a per-unit flag, recovering spatial mis-prediction that a decision curve cannot see.
+We found no such structure in this dataset.
 
 <!-- TODO (RCB): swap the in-sample predictions for the held-out TEST partition from the
      train/test split (on disk on the other machine). Re-run residuals-compute against those
