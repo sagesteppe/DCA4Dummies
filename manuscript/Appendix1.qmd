@@ -95,11 +95,12 @@ ggsave(file.path(HERE, "figures", "sweep_gap_vs_cox.png"),   p_cox,   width = 7,
 ```
 
 **Result.** The gap between the two methods is governed by the distance between a model's *evaluation* prevalence (set by its P:A ratio, natural prevalence $1/(1+\text{ratio})$) and the *target* prevalence.
+At a 2.5% target the summary route is optimistic for models evaluated at balanced ratios and converges on the per-point curve as the ratio approaches landscape prevalence; at a 50% target the pattern reverses, with balanced models favoured and rare-tuned models penalised.
 Calibration has no effect (hold-out Cox intercept, Spearman $\approx `r sprintf("%.2f", spear_cox)`$).
 
 ```{r}
 #| label: fig-gap-ratio
-#| fig-cap: "At a fixed 2.5% target, the summary method is optimistically biased for models evaluated at balanced ratios and converges on the per-point curve as the design ratio approaches landscape prevalence."
+#| fig-cap: "Net-benefit gap (summary minus per-point) by training P:A ratio, at 2.5% landscape prevalence."
 p_ratio
 ```
 
@@ -173,7 +174,7 @@ ggsave(file.path(HERE, "figures", "gap_collapse_test.png"), p_collapse, width = 
 
 ```{r}
 #| label: fig-gap-target
-#| fig-cap: "Sweeping the target prevalence, every ratio's gap is minimised where the target equals that ratio's own evaluation prevalence (dots). Flip the target to 50% and balanced models thrive while rare-tuned models suffer, the mirror of the 2.5% case."
+#| fig-cap: "Net-benefit gap by target landscape prevalence, one line per P:A ratio. Dots mark each ratio's evaluation prevalence."
 p_target
 ```
 

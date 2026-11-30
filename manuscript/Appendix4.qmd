@@ -135,13 +135,13 @@ The decline is steepest over the first few covariates and then flattens, as late
 
 ```{r}
 #| label: fig-aoa-rings
-#| fig-cap: "Importance-weighted AOA boundaries for one virtual species and one clustered survey (grey points), fit with an increasing number of covariates. Each ring is a model's boundary (dissimilarity index = threshold); lighter rings use few covariates and enclose most of the landscape, darker rings use many and contract toward the surveyed core. The response is identical throughout; only the predictor-space dimensionality changes."
+#| fig-cap: "Importance-weighted AOA boundaries (dissimilarity index = threshold) for one virtual species and one clustered survey (grey points). Darker rings use more covariates."
 p_rings
 ```
 
 ```{r}
 #| label: fig-aoa-bars
-#| fig-cap: "Fraction of the landscape inside the AOA against the number of covariates, under equal vs importance weighting of the dissimilarity index. Bars are means over ten replicate landscapes, whiskers their range. The two weightings track each other closely: importance weighting lifts the AOA by only a few points and leaves the contraction intact, because the noise covariates still carry spurious importance."
+#| fig-cap: "Landscape fraction within the AOA by number of covariates, under equal and importance weighting. Bars are means of ten replicate landscapes; whiskers are ranges."
 p_bars
 ```
 

@@ -101,7 +101,7 @@ Anchoring the band on ROC-AUC would require a ratio-specific spread; anchoring o
 
 ```{r}
 #| label: fig-band-calibration
-#| fig-cap: !expr 'sprintf("Across-seed standard deviation of the reported metric within each fixed configuration (P:A ratio), one point per ratio, over the replicate seeds. Left: PR-AUC spread is near-constant (~%.1f points) regardless of design ratio, so a single pooled default (dashed) is defensible. Right: ROC-AUC spread collapses as the design grows rarer and the hold-out gains absences, which is why the band is anchored on the reported PR-AUC, not on ROC-AUC.", pr_sd_pts)'
+#| fig-cap: !expr 'sprintf("Across-seed standard deviation of PR-AUC (left) and ROC-AUC (right) by training P:A ratio, one point per ratio. The dashed line is the pooled PR-AUC spread (~%.1f points).", pr_sd_pts)'
 p_cal
 ```
 
@@ -168,7 +168,7 @@ The summary band brackets the per-point bootstrap of the raw predictions (whose 
 
 ```{r}
 #| label: fig-binormal-band
-#| fig-cap: "The example model's decision curve by the summary route (solid, with the gold plausibility band from propagating the reported PR-AUC +/- the pooled partition spread through the binormal mu), overlaid on the per-point exact curve and its 80% bootstrap lower edge (green, dashed) and on the survey-all reference (orange). The two bands agree and both stay clear of the references through the decision-relevant thresholds, so admitting the metric uncertainty does not change the advice."
+#| fig-cap: "Summary-route decision curve for one model, with a band from the reported PR-AUC +/- the pooled partition spread (gold). The per-point curve with its 80% bootstrap lower edge (green, dashed) and treat-all (orange) are overlaid."
 p_band
 ```
 

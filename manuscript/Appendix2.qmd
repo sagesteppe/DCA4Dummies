@@ -45,7 +45,7 @@ In decision terms the effect is stark: the naive curve looks uniformly excellent
 
 ```{r}
 #| label: fig-aoa-inflation
-#| fig-cap: "Naive vs AOA-corrected decision curve for the model, at 5% prevalence. The gap is the inflation contributed by easy absences, and the in-domain curve drops below \"survey none\" well before the \"survey five to find one\" tolerance."
+#| fig-cap: "Naive and AOA-corrected decision curves for one model at 5% prevalence, with treat-all and treat-none references."
 p_aoa
 ```
 

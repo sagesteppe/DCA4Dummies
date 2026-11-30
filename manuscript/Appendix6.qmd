@@ -146,7 +146,7 @@ None names one.
 
 ```{r fig-survival}
 #| label: fig-delta-survival
-#| fig-cap: "Peak-survival curve: mean cores recovered per patch as delta rises. Each point is a count of cores whose prominence exceeds that delta (plus the one global peak). The curve is smooth and monotone, with no plateau or shoulder, so the data single out no delta. The dashed line is the Analyses.qmd default (0.05); the dotted line is the stopping-rule value derived below."
+#| fig-cap: "Mean cores recovered per patch as delta rises. Dashed line: delta = 0.05; dotted line: stopping-rule value derived below."
 d_stop <- {
   g <- surv[round(delta, 3) %in% c(0.05, 0.10, 0.15, 0.20, 0.25)][order(-delta)]
   g[, added := c(NA, diff(peaks_per_patch))]       # cores gained by stepping delta DOWN into this row
@@ -166,7 +166,7 @@ ggplot(surv, aes(delta, peaks_per_patch)) +
 
 ```{r fig-spectrum}
 #| label: fig-delta-spectrum
-#| fig-cap: "Pooled distribution of core prominences (log10, prominence > 1e-4). The regular comb is the prediction surface's 0.002 quantization (501 stored levels), not real modes. The envelope is a single monotone decay from the quantization floor out to ~0.3, with no valley separating noise from signal."
+#| fig-cap: "Pooled core prominences (log10, > 1e-4). The comb is the prediction surface's 0.002 quantization (501 levels). Dashed line: default delta (0.05)."
 ggplot(prom[prominence > 1e-4], aes(log10(prominence))) +
   geom_histogram(bins = 60, fill = "grey55") +
   geom_vline(xintercept = log10(0.05), linetype = "dashed", colour = "grey30") +

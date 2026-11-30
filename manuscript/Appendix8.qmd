@@ -92,15 +92,15 @@ p_vgm <- ggplot(v, aes(dist, gamma)) +
   theme_cda()
 ```
 
-```{r fig-diff-nw, fig.cap = "North-west survey cluster: signed difference between observed occurrence and predicted suitability at the reviewed field points. Red = under-rated (occupied, low predicted suitability); blue = over-rated; point size scales with magnitude. Most points are pale (small error); large over- and under-predictions are intermixed rather than segregated.", fig.width = 7.5, fig.height = 6.5}
+```{r fig-diff-nw, fig.cap = "Signed difference between observed occurrence and predicted suitability at field points, north-west survey cluster. Red: under-rated; blue: over-rated. Point size scales with magnitude.", fig.width = 7.5, fig.height = 6.5}
 p_nw
 ```
 
-```{r fig-diff-south, fig.cap = "Southern survey cluster: signed difference as in the previous figure, cropped to the southern survey area.", fig.width = 7.5, fig.height = 6}
+```{r fig-diff-south, fig.cap = "Southern survey cluster, as in the previous figure.", fig.width = 7.5, fig.height = 6}
 p_south
 ```
 
-```{r fig-variogram, fig.cap = "Empirical variogram of the signed residuals (point size scales with the number of pairs per lag). Semivariance sits at the total sample variance (dashed) from the shortest lag onward and does not rise with distance: a pure-nugget field with no spatially structured component at the surveyed scale.", fig.width = 7.5, fig.height = 4.5}
+```{r fig-variogram, fig.cap = "Empirical variogram of signed residuals; point size scales with the number of pairs per lag. Dashed line: total sample variance.", fig.width = 7.5, fig.height = 4.5}
 p_vgm
 ```
 

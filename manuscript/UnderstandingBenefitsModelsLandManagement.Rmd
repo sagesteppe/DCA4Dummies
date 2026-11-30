@@ -82,7 +82,7 @@ Here we extend the logic of the population to the landscape.
 
 # Conceptual Background 
 
-```{r conceptual-dca, fig.cap = "The anatomy of a decision curve. Net benefit (y) is plotted against the threshold probability $p_t$ (x) for three strategies: *treat none*, *treat all*, and a *model* that ranks sites by predicted suitability. The model is useful wherever its curve sits above both references. Illustrative data.", fig.width = 8, fig.height = 5}
+```{r conceptual-dca, fig.cap = "The anatomy of a decision curve. Net benefit (y) is plotted against the threshold probability $p_t$ (x) for three strategies: *treat none*, *treat all*, and a *model* that ranks sites by predicted suitability. The dotted line marks the 1:10 threshold ($p_t$ = 0.10), and the shaded region is the net benefit the model gains over the better of the two references. The model is useful wherever its curve sits above both references. Illustrative data.", fig.width = 8, fig.height = 5}
 library(dcurves); library(dplyr); library(ggplot2)
 
 set.seed(1)
@@ -370,7 +370,9 @@ Based on simulations, where we repeatedly model species under similar conditions
 
 #### Naive formulation summary
 
-![An SDM's net benefit calculated using the two naive approaches. Using the binormal assumption on the reported PR-AUC value (summary), and from the held-out predictions (per-point). For this model, fit with a P:A ratio near the landscape prevalence, the two curves largely agree. Here two curves cross near p_t ≈ 0.25, with the per-point curve marginally higher under broad survey effort and marginally lower at the most selective thresholds, where few sites clear the cutoff.](../figures/dca_baseline_dcurves.png){#fig-naive-dca}
+When a model is fit at a P:A ratio near the landscape prevalence, the summary and per-point curves agree closely.
+
+![Net benefit of one SDM at 5% prevalence, from the binormal assumption on the reported PR-AUC (summary) and from held-out predictions (per-point). The model was fit at a P:A ratio near landscape prevalence. Dotted line: $p_t$ = 0.20.](../figures/dca_baseline_dcurves.png){#fig-naive-dca}
 
 While useful, both of these approaches entail three assumptions, that may not be suitable for all decisions.
 First, that the model interpolates across the entire landscape rather than extrapolating into part of it. 
@@ -393,7 +395,7 @@ Note that AOAs are shaped as a function of the hyperdimensional space of indepen
 Hence, models with fewer covariates, are able to retain larger AOAs (Appendix X). 
 Notably our work shows that model evaluation using train/evaluation hold-outs are susceptible to stochastic variation in the skill metrics, and models with fewer covariates - while having marginally lower skill are likely to be roughly equally performant. 
 
-![Restricting the decision curve to the area of applicability (in-domain, blue) strips away the easy absences that inflate the whole-test estimate (naive, orange). The in-domain model still adds net benefit at the low, broad-survey thresholds relevant to a rare-species search, but less than the naive curve implies. Both curves recalculated at 5% prevalence](../figures/dca_aoa_inflation.png){#fig-aoa}
+![Decision curves for one model at 5% prevalence, calculated on the whole evaluation set (naive, orange) and restricted to the area of applicability (AOA-corrected, blue), with treat-all and treat-none references.](../figures/dca_aoa_inflation.png){#fig-aoa}
 
 ### A perfect model?
 
@@ -422,7 +424,7 @@ Secondly spatial bas may not be adequately addressed in the modelling process.
 Unfortunately, spatial biases cannot be addressed directly in DCA. 
 However, a correction using kriging regression, with bootstrap replicates, on model residuals of the evaluation set allow for mitigating this effect in the prediction surface itself. 
 
-![Calibration is a within-AOA property. Raw SDM output (gold) and recalibrated probabilities (green) rank sites identically — so they share every AUC — yet their net benefit can differ, because the threshold $p_t$ and the predicted probability live on the same scale. Pooled across the whole hold-out the model looks well calibrated (Cox intercept `r sprintf("%.2f", cox_int_pool)`, slope `r sprintf("%.2f", cox_slope_pool)`), but that fit is dominated by the many far-extrapolation points; restricted to the area of applicability — where the decision is actually made — the model is over-extreme (slope `r sprintf("%.2f", cox_slope_in)`). Calibration should therefore be assessed, and the recalibration applied, inside the AOA. Out-of-AOA points are omitted: too few presences to estimate calibration or a stable curve. Curves at 5% prevalence.](../figures/dca_calibration.png){#fig-calibration}
+![Decision curves within the area of applicability at 5% prevalence, from raw SDM output (gold) and recalibrated probabilities (green), with treat-all and treat-none references. Cox calibration slope: whole hold-out `r sprintf("%.2f", cox_slope_pool)`; AOA `r sprintf("%.2f", cox_slope_in)`. Out-of-AOA points are omitted (too few presences).](../figures/dca_calibration.png){#fig-calibration}
 
 
 ### Patch Formulation 

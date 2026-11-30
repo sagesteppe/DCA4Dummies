@@ -103,7 +103,7 @@ Within the AOA the same sweep produces a wider envelope.
 
 ```{r}
 #| label: fig-prevalence-sensitivity
-#| fig-cap: "Decision curves for the example model recomputed across the feasible prevalence range. Each band is the net-benefit envelope as the assumed prevalence sweeps its range. The whole-domain curve is narrow and stays above both references, so the decision is insensitive to the prevalence estimate; the in-domain curve is wide and can cross the references."
+#| fig-cap: "Net-benefit envelopes for one model across the feasible prevalence range, for the whole domain and the AOA. The treat-all envelope is shown for reference."
 p_prev
 ```
 
@@ -175,7 +175,7 @@ A modest error therefore shifts the range of useful thresholds substantially.
 
 ```{r}
 #| label: fig-prevalence-misspecification
-#| fig-cap: "The same example model, now with a single central true prevalence (3% whole domain, 6% within AOA) misspecified by a fixed fraction. The heavy dark line is the truth; warmer curves overestimate, cooler curves underestimate. The dashed line is survey-all at the true prevalence. Across the whole domain the curve is well above both references even at a 75%-low estimate. While within the AOA the same fractional error swings the gap, and the break-even threshold, substantially, because net benefit there is far more sensitive to prevalence."
+#| fig-cap: "Decision curves for one model with the true prevalence (3% whole domain, 6% within AOA) misspecified by a fixed fraction. The heavy line is the true prevalence; warmer curves overestimate it and cooler curves underestimate it. The dashed line is treat-all at the true prevalence."
 p_mis
 ```
 
