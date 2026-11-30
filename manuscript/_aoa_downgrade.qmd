@@ -1,4 +1,4 @@
-<!-- Shared AOA-downgrade analysis, owned by Analyses.qmd and {{< include >}}'d into Appendix2.qmd
+<!-- Shared AOA-downgrade analysis, owned by Analyses.qmd and {{< include >}}'d into Appendix4.qmd
      so the figure and its ROC-drop statistics live in one place. The including document's setup
      chunk must already define HERE and load the fn_*.R helpers, data.table and ggplot2. It leaves
      behind `p_aoa` (the plot) and `n_models` / `pct_drop` / `med_full` / `med_in` (the stats). -->

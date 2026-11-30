@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 
-<title>Appendix 6 — Choosing the Prominence Threshold (delta) for Patch Delineation</title>
+<title>Appendix 6: Reducing Spatial Bias in Predicted Surfaces</title>
 <style>
 code{white-space: pre-wrap;}
 span.smallcaps{font-variant: small-caps;}
@@ -34,6 +34,35 @@ ul.task-list li input[type="checkbox"] {
 <link href="Appendix6_files/libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
 <link href="Appendix6_files/libs/bootstrap/bootstrap-7378cd731137d12be44de6bbe0799380.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN") {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
 
 <link rel="stylesheet" href="../styles.css">
 </head>
@@ -42,21 +71,13 @@ ul.task-list li input[type="checkbox"] {
 
 <div id="quarto-content" class="page-columns page-rows-contents page-layout-article">
 <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
-  <nav id="TOC" role="doc-toc" class="toc-active">
-    <h2 id="toc-title">On this page</h2>
-   
-  <ul class="collapse">
-  <li><a href="#the-prominence-spectrum-has-no-gap" id="toc-the-prominence-spectrum-has-no-gap" class="nav-link active" data-scroll-target="#the-prominence-spectrum-has-no-gap">The prominence spectrum has no gap</a></li>
-  <li><a href="#what-the-landscape-distribution-says-and-why-binormal-is-the-wrong-frame-here" id="toc-what-the-landscape-distribution-says-and-why-binormal-is-the-wrong-frame-here" class="nav-link" data-scroll-target="#what-the-landscape-distribution-says-and-why-binormal-is-the-wrong-frame-here">What the landscape distribution says (and why binormal is the wrong frame <em>here</em>)</a></li>
-  <li><a href="#recommendation-delta-is-a-policy-knob-anchor-it-dont-pretend-to-derive-it" id="toc-recommendation-delta-is-a-policy-knob-anchor-it-dont-pretend-to-derive-it" class="nav-link" data-scroll-target="#recommendation-delta-is-a-policy-knob-anchor-it-dont-pretend-to-derive-it">Recommendation: delta is a policy knob — anchor it, don’t pretend to derive it</a></li>
-  </ul>
-<div class="quarto-alternate-formats"><h2>Other Formats</h2><ul><li><a href="Appendix6.pdf"><i class="bi bi-file-pdf"></i>PDF</a></li></ul></div></nav>
-</div>
+  
+<div class="quarto-alternate-formats"><h2>Other Formats</h2><ul><li><a href="Appendix6.pdf"><i class="bi bi-file-pdf"></i>PDF</a></li></ul></div></div>
 <main class="content" id="quarto-document-content">
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
-<h1 class="title">Appendix 6 — Choosing the Prominence Threshold (delta) for Patch Delineation</h1>
+<h1 class="title">Appendix 6: Reducing Spatial Bias in Predicted Surfaces</h1>
 </div>
 
 
@@ -73,19 +94,17 @@ ul.task-list li input[type="checkbox"] {
 </header>
 
 
-<p><strong>Situation.</strong> The watershed patch delineation (<code>Analyses.qmd</code>) splits a blob of suitable habitat wherever two probability <em>cores</em> are separated by a sufficiently deep neck. “Sufficiently deep” is the single tunable <code>delta</code>: the minimum drop in predicted probability between two peaks required to keep them as separate patches. Mechanically it is the fill depth on the inverted surface, <code>wbt_fill_depressions(1 - pr, max_depth = delta)</code>, so <strong><code>delta</code> is in the same units as the prediction surface</strong> (probability), and the inversion preserves magnitude — a neck 0.05 deep in <code>1 - pr</code> is a prominence of 0.05 in <code>pr</code>. The question this appendix answers: can a <em>suitable</em> <code>delta</code> be derived from the data, or is it an irreducible policy choice?</p>
-<p><strong><code>delta</code> is a topological persistence threshold.</strong> Each core is “born” at its summit probability and “dies” when, as the surface is flooded downward, it spills into a taller neighbour through a saddle. Its <em>persistence</em> (prominence) is <code>peak − saddle</code>. <code>delta</code> simply discards every core whose persistence falls below it. So the data-driven question is whether the distribution of core prominences has a <strong>gap</strong> — a scale separating noise bumps from genuine cores — that would name a <code>delta</code>. We measure every core’s prominence exactly with a union-find superlevel-set filtration (8-connected, matching the D8 watershed), pooled over a stratified sample of the multi-peak-capable patches.</p>
-<section id="the-prominence-spectrum-has-no-gap" class="level2">
-<h2 class="anchored" data-anchor-id="the-prominence-spectrum-has-no-gap">The prominence spectrum has no gap</h2>
+<p><strong>Situation.</strong> The decision curves of the main text are pooled over the landscape. Net benefit is a sum of true- and false-positive counts, so it is invariant to <em>where</em>, geographically, a model’s errors fall. Two models with those same counts at every threshold have identical decision curves, even if one scatters its errors at random and the other concentrates them in one area. A decision curve therefore cannot reveal spatially structured mis-prediction. Here we give a simple diagnostic for such structure, and apply it to the example model.</p>
+<p><strong>Experiment.</strong> The model predicts the probability of <em>suitable habitat</em>, not occupancy, so an observed absence at a high-suitability site could in principle be suitable but unoccupied rather than a model error. Our field points are reviewed presences and absences within the surveyed clusters, not the pseudo-absence candidates used as model inputs; because these absences sit close to known occurrences they are unlikely to be dispersal-limited, so an absence reflects genuine unsuitability and the observed-minus-predicted difference (<span class="math inline">\(y - \hat p\)</span>) is a meaningful residual. A positive difference is a site the model <em>under</em>-rates (occupied, low predicted suitability); a negative one is a site it <em>over</em>-rates. We first mapped these signed differences to see their magnitude and sign directly, then asked whether they are spatially structured by fitting an empirical variogram. If residuals are autocorrelated, the structured part can be interpolated by residual (regression) kriging into a bias-correction surface and used to re-rank or flag management units; if they are not, there is nothing to interpolate and the exercise stops there.</p>
 <div class="cell" data-layout-align="center">
 <div class="cell-output-display">
-<div id="fig-delta-survival" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center">
+<div id="fig-diff-nw" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center">
 <figure class="quarto-float quarto-float-fig figure">
-<div aria-describedby="fig-delta-survival-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="Appendix6_files/figure-html/fig-delta-survival-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" width="1050">
+<div aria-describedby="fig-diff-nw-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="Appendix6_files/figure-html/fig-diff-nw-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" width="1125">
 </div>
-<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-delta-survival-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;1: Peak-survival curve: mean cores recovered per patch as delta rises. Each point is a count of cores whose prominence exceeds that delta (plus the one global peak). The curve is smooth and monotone — no plateau, no shoulder — so no single delta is singled out by the data. The dashed line is the Analyses.qmd default (0.05); the dotted line is the stopping-rule value derived below.
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-diff-nw-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;1: Signed difference between observed occurrence and predicted suitability at field points, north-west survey cluster. Red: under-rated; blue: over-rated. Point size scales with magnitude.
 </figcaption>
 </figure>
 </div>
@@ -93,126 +112,40 @@ Figure&nbsp;1: Peak-survival curve: mean cores recovered per patch as delta rise
 </div>
 <div class="cell" data-layout-align="center">
 <div class="cell-output-display">
-<div id="fig-delta-spectrum" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center">
+<div id="fig-diff-south" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center">
 <figure class="quarto-float quarto-float-fig figure">
-<div aria-describedby="fig-delta-spectrum-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="Appendix6_files/figure-html/fig-delta-spectrum-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" width="1050">
+<div aria-describedby="fig-diff-south-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="Appendix6_files/figure-html/fig-diff-south-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" width="1125">
 </div>
-<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-delta-spectrum-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;2: Pooled distribution of core prominences (log10, prominence &gt; 1e-4). The regular comb is the prediction surface’s 0.002 quantization (501 stored levels), not real modes; the envelope is a single monotone decay from the quantization floor out to ~0.3. No valley separates a noise cloud from a signal cloud — the signal is effectively scale-free.
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-diff-south-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;2: Southern survey cluster, as in the previous figure.
 </figcaption>
 </figure>
 </div>
 </div>
 </div>
-<p>Reading the curve numerically:</p>
 <div class="cell" data-layout-align="center">
 <div class="cell-output-display">
-<table class="caption-top table table-sm table-striped small">
-<caption>Peaks recovered per patch at representative delta values.</caption>
-<thead>
-<tr class="header">
-<th style="text-align: right;">delta</th>
-<th style="text-align: right;">mean cores / patch</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td style="text-align: right;">0.00</td>
-<td style="text-align: right;">31.17</td>
-</tr>
-<tr class="even">
-<td style="text-align: right;">0.01</td>
-<td style="text-align: right;">18.65</td>
-</tr>
-<tr class="odd">
-<td style="text-align: right;">0.02</td>
-<td style="text-align: right;">12.37</td>
-</tr>
-<tr class="even">
-<td style="text-align: right;">0.05</td>
-<td style="text-align: right;">4.71</td>
-</tr>
-<tr class="odd">
-<td style="text-align: right;">0.10</td>
-<td style="text-align: right;">2.20</td>
-</tr>
-<tr class="even">
-<td style="text-align: right;">0.15</td>
-<td style="text-align: right;">1.47</td>
-</tr>
-<tr class="odd">
-<td style="text-align: right;">0.20</td>
-<td style="text-align: right;">1.17</td>
-</tr>
-<tr class="even">
-<td style="text-align: right;">0.25</td>
-<td style="text-align: right;">1.05</td>
-</tr>
-</tbody>
-</table>
+<div id="fig-variogram" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-variogram-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="Appendix6_files/figure-html/fig-variogram-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" width="1125">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-variogram-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;3: Empirical variogram of signed residuals; point size scales with the number of pairs per lag. Dashed line: total sample variance.
+</figcaption>
+</figure>
 </div>
 </div>
-<p>The merge rate falls monotonically as <code>delta</code> grows and never flattens into a plateau. If a true noise/signal scale existed, flooding would run hot clearing single-pixel noise, stall across an empty prominence gap, then resume as it dissolved genuine cores — a dip in the merge rate. There is no such dip. The log-prominence spectrum confirms it: a single decaying tail from the 0.002 quantization floor outward, the only structure being the quantization comb. <strong>The surface has no characteristic prominence scale, so <code>delta</code> is not a discoverable constant of this prediction.</strong></p>
-<p><strong>Why the resolution is not the culprit.</strong> The filtration recovers ~31 genuine cores per patch at infinitesimal prominence, every saddle resolved; nothing is lost to the 9 m grid. The absence of a scale is a property of the modelled suitability, not of the method — cores nest continuously at all prominences. A scale-free field cannot name a <code>delta</code>.</p>
-</section>
-<section id="what-the-landscape-distribution-says-and-why-binormal-is-the-wrong-frame-here" class="level2">
-<h2 class="anchored" data-anchor-id="what-the-landscape-distribution-says-and-why-binormal-is-the-wrong-frame-here">What the landscape distribution says (and why binormal is the wrong frame <em>here</em>)</h2>
-<p>These surfaces are <strong>raw model output — no Platt correction, no AOA restriction</strong>. Landscape-wide that shows: 83.4% of cells are exactly 0 and suitable habitat (≥0.45) is only 0.23% of the map, with the suitable band decaying monotonically from the 0.45 floor (median 0.54) out to 1.0. There is <strong>one</strong> absence mode at zero and no second presence mode — the positive class is too rare and the scores uncalibrated, so the relief <code>delta</code> competes against is a smooth skewed tail, not a two-hump (binormal) band.</p>
-<p>The binormal / “0.5 → ~0.9 band” intuition is not wrong — it is simply a property of a <strong>Platt- calibrated, AOA-restricted</strong> surface, where scores are probabilities and the comparison is presences versus <em>hard</em> in-domain absences. That surface is exactly what Appendix 2’s AOA machinery isolates and is not what is delineated here. Testing whether the in-domain calibrated band is binormal — and whether <em>that</em> surface has the prominence gap this raw one lacks — is deferred to when the DI/AOA mask and Platt step are in hand (see the <code>aoa_di_tif</code> hook in <code>Analyses.qmd</code>).</p>
-</section>
-<section id="recommendation-delta-is-a-policy-knob-anchor-it-dont-pretend-to-derive-it" class="level2">
-<h2 class="anchored" data-anchor-id="recommendation-delta-is-a-policy-knob-anchor-it-dont-pretend-to-derive-it">Recommendation: delta is a policy knob — anchor it, don’t pretend to derive it</h2>
-<p>Because no intrinsic scale exists, <code>delta</code> must import one. Three anchors, strongest first:</p>
-<ol type="1">
-<li><strong>Noise model, <code>delta ≈ k·σ</code> (principled, pending inputs).</strong> With a per-pixel predictive SD from an ensemble, bootstrap, or CV-fold predictions, set <code>delta</code> so a core must out-rise what prediction noise alone manufactures. This is the only route that makes <code>delta</code> <em>inference</em> rather than policy; it needs model spread not presently in <code>data/</code>.</li>
-<li><strong>Spatial-autocorrelation floor.</strong> The variogram range of the prediction surface defines an effective resolution; prominence accrued over shorter distances is spurious. Smoothing to that range before taking prominence injects a defensible scale (and relocates the choice into the bandwidth).</li>
-<li><strong>Operational, round, top-down (what to use now).</strong> Search <code>delta</code> coarsely from the largest sensible value downward in 0.05 steps <code>{0.25, 0.20, 0.15, 0.10, 0.05}</code> — round numbers are the honest encoding of a policy choice, and steps finer than 0.05 only carve quantization noise. Stop stepping down when a decrement first adds more than one core per patch:</li>
-</ol>
-<div class="cell" data-layout-align="center">
-<div class="cell-output-display">
-<table class="caption-top table table-sm table-striped small">
-<caption>Top-down 0.05 search. Stop at the last delta before a step adds &gt;1 core/patch: delta = 0.10.</caption>
-<thead>
-<tr class="header">
-<th style="text-align: right;">delta</th>
-<th style="text-align: right;">mean cores / patch</th>
-<th style="text-align: right;">cores added by this step down</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td style="text-align: right;">0.25</td>
-<td style="text-align: right;">1.05</td>
-<td style="text-align: right;">NA</td>
-</tr>
-<tr class="even">
-<td style="text-align: right;">0.20</td>
-<td style="text-align: right;">1.17</td>
-<td style="text-align: right;">0.12</td>
-</tr>
-<tr class="odd">
-<td style="text-align: right;">0.15</td>
-<td style="text-align: right;">1.47</td>
-<td style="text-align: right;">0.30</td>
-</tr>
-<tr class="even">
-<td style="text-align: right;">0.10</td>
-<td style="text-align: right;">2.20</td>
-<td style="text-align: right;">0.72</td>
-</tr>
-<tr class="odd">
-<td style="text-align: right;">0.05</td>
-<td style="text-align: right;">4.71</td>
-<td style="text-align: right;">2.52</td>
-</tr>
-</tbody>
-</table>
 </div>
-</div>
-<p>With the current threshold (<code>sens_spec = 0.45</code>), that rule lands on <strong>delta = 0.1</strong> — only the most prominent, unambiguous cores split; everything shallower is left whole. This pairs with the structural safeguard that the 10-acre subpatch cap already bounds unit <em>size</em> geometrically, so <code>delta</code> need not carry the splitting load: running it coarse (few, high-confidence ecological splits) and letting the area cap handle the rest is the defensible posture when the data refuses to name a scale.</p>
-<p><strong>Conclusion.</strong> The honest finding is a negative one, and it is worth stating plainly: for a raw SDM surface, the prominence threshold <code>delta</code> has no data-intrinsic optimum — the core-prominence spectrum is a single scale-free decay. Treat <code>delta</code> as a documented policy (round, coarse, top-down with the stopping rule above) until a predictive-SD surface lets it be set by <code>k·σ</code>, or a Platt-calibrated in-AOA surface is tested for the gap this raw one lacks.</p>
-</section>
+<p><strong>Result.</strong> The errors are small and, at the surveyed scale, spatially unstructured. The typical absolute difference is 0.13 in probability units (mean 0.17), and only 34 of 679 points miss by more than 0.5. Over- and under-predictions roughly cancel, consistent with the near-calibrated pooled curve of the main text. The signed-difference maps show large residuals of both signs sitting side by side rather than forming coherent patches. The variogram makes this quantitative: its semivariance equals the total sample variance (0.057) from the shortest lag (0.058 at 79 m) onward and never climbs, a pure-nugget field. There was no spatial structure in the residuals to interpolate.</p>
+<p>Two caveats bound the result. The predictions are read from the surface the model was trained on, so these are <strong>in-sample</strong> residuals and understate the true error. The held-out test partition from the train/test split will replace them when that file is recovered (see note below). The field sample is confined to two small survey clusters, so this speaks only to within-cluster scales below about 2 km, not to broad-scale bias or unsurveyed landscape. This is the same coverage limit that defines the area of applicability (Appendix 4).</p>
+<p><strong>Conclusion.</strong> Run this residual diagnostic on any model, because the finding is specific to the model and data. Where a model’s residuals <em>are</em> autocorrelated, the signed-difference map and variogram will show it. Residual (regression) kriging can then turn that structure into a bias-correction surface or a per-unit flag, recovering spatial mis-prediction that a decision curve cannot see. We found no such structure in this dataset.</p>
+<!-- TODO (RCB): swap the in-sample predictions for the held-out TEST partition from the
+     train/test split (on disk on the other machine). Re-run residuals-compute against those
+     points; everything downstream (diff maps, variogram, the pure-nugget conclusion) recomputes.
+     If the hold-out residuals DO show structure, add the residual-kriging correction + a
+     bootstrap ensemble for uncertainty on any patch-level re-tag. -->
 
 </main>
 <!-- /main column -->

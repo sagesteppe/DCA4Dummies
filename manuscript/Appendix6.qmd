@@ -1,5 +1,5 @@
 ---
-title: "Appendix 6: Prominence is a Heuristic for Patch Delineation, not an Optimizable Parameter"
+title: "Appendix 6: Reducing Spatial Bias in Predicted Surfaces"
 format:
   html: default
   pdf:
@@ -22,210 +22,108 @@ format:
 #| include: false
 knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE,
                       fig.align = "center", dpi = 150)
-suppressPackageStartupMessages({library(data.table); library(ggplot2); library(terra)})
+suppressPackageStartupMessages({library(sf); library(terra); library(gstat); library(ggplot2)})
 HERE <- ".." # this .qmd lives in manuscript/; repo root is ..
-if (requireNamespace("lsed", quietly = TRUE)) library(lsed)                   # metric helpers (optional here)
-for (f in list.files(file.path(HERE, "R"), "^fn_.*\\.R$", full.names = TRUE)) source(f)  # local palette & theme
+if (requireNamespace("lsed", quietly = TRUE)) library(lsed)
+for (f in list.files(file.path(HERE, "R"), "^fn_.*\\.R$", full.names = TRUE)) source(f)  # palette & theme
 if (!exists("theme_cda")) theme_cda <- function() theme_minimal(base_size = 12)
 ```
 
-**Situation.** Our watershed patch delineation splits a region of suitable habitat wherever two probability peaks (*cores*) are separated by a deep enough valley (a *neck*). 
-That depth is controlled by `delta`: the minimum drop in predicted probability between two peaks required to keep them as separate patches.
-This appendix determines whether a *suitable* `delta` can be derived analytically from the data, or whether it can only be specified subjectively by a user.
+**Situation.** The decision curves of the main text are pooled over the landscape. Net benefit is a sum of true- and false-positive counts, so it is invariant to *where*, geographically, a model's errors fall.
+Two models with those same counts at every threshold have identical decision curves, even if one scatters its errors at random and the other concentrates them in one area.
+A decision curve therefore cannot reveal spatially structured mis-prediction.
+Here we give a simple diagnostic for such structure, and apply it to the example model.
 
-**Experiment.** Each core is *born* at its summit probability and *dies* when the surface, flooded downward, spills it into a taller neighbour through a saddle.
-Its *prominence* is that survival depth, `peak − saddle`, and `delta` discards every core whose prominence falls below it.
-Operationally the split is a fill on the inverted surface, `wbt_fill_depressions(1 - pr, max_depth = delta)`, so `delta` is measured in the same probability units as the predictions.
-A *suitable* `delta` would therefore announce itself as a gap in the distribution of core prominences, a scale separating noise bumps from genuine cores.
-We measured every core's prominence across a stratified sample of the patches large enough to hold more than one core.
+**Experiment.** The model predicts the probability of *suitable habitat*, not occupancy, so an observed absence at a high-suitability site could in principle be suitable but unoccupied rather than a model error.
+Our field points are reviewed presences and absences within the surveyed clusters, not the pseudo-absence candidates used as model inputs; because these absences sit close to known occurrences they are unlikely to be dispersal-limited, so an absence reflects genuine unsuitability and the observed-minus-predicted difference ($y - \hat p$) is a meaningful residual.
+A positive difference is a site the model *under*-rates (occupied, low predicted suitability); a negative one is a site it *over*-rates.
+We first mapped these signed differences to see their magnitude and sign directly, then asked whether they are spatially structured by fitting an empirical variogram.
+If residuals are autocorrelated, the structured part can be interpolated by residual (regression) kriging into a bias-correction surface and used to re-rank or flag management units; if they are not, there is nothing to interpolate and the exercise stops there.
 
-```{r delta-compute}
+```{r residuals-compute}
 #| include: false
-## Exact topological persistence of maxima for each sampled patch, pooled. Cached to data/ so the
-## render is cheap; delete the three CSVs (or set force <- TRUE) to recompute.
-force   <- FALSE
-f_prom  <- file.path(HERE, "data", "delta_prominence_sample.csv")
-f_surv  <- file.path(HERE, "data", "delta_survival.csv")
-f_land  <- file.path(HERE, "data", "delta_landscape_summary.csv")
+## reviewed field points with genuine labels (drop NA; cast mixed geometry to points).
+pts <- st_read(file.path(HERE, "data/3m-presence-iter1.gpkg"), quiet = TRUE)
+pts <- pts[!is.na(pts$Presenc), ]
+geo <- st_cast(st_centroid(st_geometry(pts)), "POINT")
+pts <- st_sf(Occurrence = as.integer(pts$Presenc), geometry = geo)
 
-if (force || !all(file.exists(f_prom, f_surv, f_land))) {
-  set.seed(1)
-  patch_id <- terra::rast(file.path(HERE, "data", "raster", "example-patches.tif"))
-  pr       <- terra::rast(file.path(HERE, "data", "raster",
-                                    "1-3arc-Iteration1-PA1:35DO:0-Seed5001-Pr.tif"))
-  nc <- terra::ncol(patch_id); nr <- terra::nrow(patch_id)
-  ca <- prod(terra::res(patch_id))
+## predicted suitability from the model's surface, then the signed difference.
+r <- rast(file.path(HERE, "data/raster/1-3arc-Iteration1-PA1:35DO:0-Seed5001-Pr.tif"))
+pts$prob <- terra::extract(r, vect(pts))[, 2]
+pts <- pts[is.finite(pts$prob), ]
+pts$diff <- pts$Occurrence - pts$prob
 
-  pid_v <- terra::values(patch_id)[, 1]
-  pr_v  <- terra::values(pr)[, 1]
-  keep  <- !is.na(pid_v)
-  by_patch <- split(which(keep), pid_v[keep])
-  acres    <- vapply(by_patch, function(x) length(x) * ca / 4046.856, numeric(1))
+## magnitude summary.
+ad <- abs(pts$diff)
+med_abs <- median(ad); mean_abs <- mean(ad); n_big <- sum(ad > 0.5); tot_var <- var(pts$diff)
 
-  ## stratified sample across size classes (delta only bites where a patch can hold >1 core)
-  pick <- function(ids, n) if (length(ids) <= n) ids else sample(ids, n)
-  samp <- c(pick(names(acres)[acres >= 2 & acres < 5], 80),
-            pick(names(acres)[acres >= 5 & acres < 10], 80),
-            names(acres)[acres >= 10])
+## two survey clusters (5 far-eastern singletons excluded from the cropped maps).
+xy <- as.data.frame(st_coordinates(pts)); xy$diff <- pts$diff
+xy$cluster <- ifelse(xy$Y < 4250000, "South", ifelse(xy$X < 360000, "NW", "drop"))
 
-  dR <- c(-1,-1,-1, 0, 0, 1, 1, 1); dC <- c(-1, 0, 1,-1, 1,-1, 0, 1)   # 8-neighbourhood
-
-  ## prominence of every non-global peak in one patch (superlevel-set union-find)
-  persist_patch <- function(cells) {
-    n <- length(cells); if (n < 2) return(numeric(0))
-    v   <- pr_v[cells]
-    ord <- order(v, decreasing = TRUE)          # process tallest first
-    cells_o <- cells[ord]; v_o <- v[ord]
-    r_o <- (cells_o - 1L) %/% nc; c_o <- (cells_o - 1L) %% nc
-    ei <- integer(0); ej <- integer(0)
-    for (k in seq_along(dR)) {
-      nr2 <- r_o + dR[k]; nc2 <- c_o + dC[k]
-      ok  <- nr2 >= 0 & nr2 < nr & nc2 >= 0 & nc2 < nc
-      gnb <- ifelse(ok, nr2 * nc + nc2 + 1L, NA_integer_)
-      j   <- match(gnb, cells_o); valid <- !is.na(j)
-      ei <- c(ei, which(valid)); ej <- c(ej, j[valid])
-    }
-    lo <- pmin(ei, ej); hi <- pmax(ei, ej); k <- lo < hi
-    adj <- split(lo[k], hi[k])                   # later-added node -> its taller neighbours
-    parent <- integer(n); birth <- numeric(n); added <- logical(n)
-    find <- function(x) { while (parent[x] != x) { parent[x] <<- parent[parent[x]]; x <- parent[x] }; x }
-    proms <- numeric(0)
-    for (t in seq_len(n)) {
-      parent[t] <- t; birth[t] <- v_o[t]; added[t] <- TRUE
-      nb <- adj[[as.character(t)]]; if (is.null(nb)) next
-      nb <- nb[added[nb]]; if (!length(nb)) next
-      roots <- unique(c(find(t), vapply(nb, find, integer(1))))
-      if (length(roots) == 1) next
-      surv <- roots[which.max(birth[roots])]
-      dead <- roots[roots != surv]
-      proms <- c(proms, birth[dead] - v_o[t])    # prominence = peak - merging saddle
-      for (d in dead) parent[d] <- surv
-      parent[find(t)] <- surv
-    }
-    proms
-  }
-
-  rows <- vector("list", length(samp))
-  for (i in seq_along(samp)) {
-    p <- persist_patch(by_patch[[ samp[i] ]])
-    if (length(p)) rows[[i]] <- data.table(patch = samp[i], acres = acres[samp[i]], prominence = p)
-  }
-  prom_dt <- rbindlist(rows)
-  prom_dt[, patch := NULL]                        # keep it small; acres carried for stratified views
-  fwrite(prom_dt, f_prom)
-
-  ## peak-survival curve: mean peaks/patch = 1 (global) + (#prominences > delta)/n_patches
-  npatch <- length(samp)
-  grid   <- seq(0, 0.25, by = 0.0025)
-  surv   <- data.table(delta = grid,
-                       peaks_per_patch = sapply(grid, function(d) 1 + sum(prom_dt$prominence > d) / npatch),
-                       n_patches = npatch)
-  fwrite(surv, f_surv)
-
-  ## landscape-level distribution (the relief delta competes against), computed once
-  v  <- pr_v[!is.na(pr_v)]
-  s  <- v[v >= 0.45]
-  qs <- c(0, .25, .5, .75, .9, .95, .99, .999, 1)
-  land <- data.table(
-    scope = c(rep("full", length(qs)), rep("suitable>=0.45", length(qs))),
-    q = rep(qs, 2), value = c(quantile(v, qs), quantile(s, qs)))
-  land <- rbind(land,
-    data.table(scope = "full", q = NA, value = mean(v == 0)),            # mass at exactly 0
-    data.table(scope = "suitable>=0.45", q = NA, value = length(s)/length(v)))  # suitable fraction
-  fwrite(land, f_land)
+diff_map <- function(grp, m = 800) {
+  d <- subset(xy, cluster == grp); d <- d[order(abs(d$diff)), ]   # large differences on top
+  ggplot(d, aes(X, Y, colour = diff, size = abs(diff))) +
+    geom_point(alpha = 0.85) +
+    scale_colour_gradient2(low = "#2166AC", mid = "grey88", high = "#C0392B", midpoint = 0,
+                           limits = c(-1, 1), name = expression(y - hat(p))) +
+    scale_size_continuous(range = c(0.6, 4), guide = "none") +
+    coord_sf(crs = 32613, datum = 32613,
+             xlim = range(d$X) + c(-m, m), ylim = range(d$Y) + c(-m, m), expand = FALSE) +
+    labs(x = NULL, y = NULL) +
+    theme_cda() + theme(legend.position = "bottom", axis.text = element_text(size = 7),
+                        legend.key.width = unit(1.1, "cm"))
 }
+p_nw <- diff_map("NW"); p_south <- diff_map("South")
 
-prom <- fread(f_prom); surv <- fread(f_surv); land <- fread(f_land)
-npatch <- surv$n_patches[1]
-```
-
-**Result.** We tested three ways for a data-intrinsic `delta`: the prominence spectrum, the grid resolution, and the shape of the raw surface.
-None names one.
-
-## The prominence spectrum has no gap
-
-```{r fig-survival}
-#| label: fig-delta-survival
-#| fig-cap: "Mean cores recovered per patch as delta rises. Dashed line: delta = 0.05; dotted line: stopping-rule value derived below."
-d_stop <- {
-  g <- surv[round(delta, 3) %in% c(0.05, 0.10, 0.15, 0.20, 0.25)][order(-delta)]
-  g[, added := c(NA, diff(peaks_per_patch))]       # cores gained by stepping delta DOWN into this row
-  fb <- which(g$added > 1)[1]                      # first step that adds >1 core/patch
-  if (is.na(fb)) min(g$delta) else g$delta[fb - 1] # the delta just before that step
-}
-ggplot(surv, aes(delta, peaks_per_patch)) +
-  geom_line(linewidth = 1, colour = "#2b6cb0") +
-  geom_vline(xintercept = 0.05, linetype = "dashed", colour = "grey45") +
-  geom_vline(xintercept = d_stop, linetype = "dotted", colour = "#c05621", linewidth = 0.8) +
-  scale_x_continuous(breaks = seq(0, 0.25, 0.05)) +
-  labs(x = expression("Prominence threshold  " * delta * "  (probability units)"),
-       y = "Mean cores recovered per patch",
-       title = "Cores recovered per delta: a smooth decay, not a staircase with a step") +
+## empirical variogram of the signed differences.
+v <- variogram(diff ~ 1, pts, cutoff = 3000, width = 150)
+gamma0 <- v$gamma[1]   # semivariance at the shortest lag
+p_vgm <- ggplot(v, aes(dist, gamma)) +
+  geom_hline(yintercept = tot_var, linetype = "dashed", colour = "grey55") +
+  annotate("text", x = max(v$dist), y = tot_var, label = "total variance", vjust = -0.6,
+           hjust = 1, size = 3, colour = "grey45") +
+  geom_point(aes(size = np), colour = cda_cols[["naive"]]) +
+  scale_size_continuous(range = c(1, 4), guide = "none") +
+  coord_cartesian(ylim = c(0, max(v$gamma) * 1.1)) +
+  labs(x = "Separation distance (m)", y = "Semivariance",
+       title = "Empirical variogram of the signed residuals") +
   theme_cda()
 ```
 
-```{r fig-spectrum}
-#| label: fig-delta-spectrum
-#| fig-cap: "Pooled core prominences (log10, > 1e-4). The comb is the prediction surface's 0.002 quantization (501 levels). Dashed line: default delta (0.05)."
-ggplot(prom[prominence > 1e-4], aes(log10(prominence))) +
-  geom_histogram(bins = 60, fill = "grey55") +
-  geom_vline(xintercept = log10(0.05), linetype = "dashed", colour = "grey30") +
-  labs(x = expression(log[10] * "(prominence)"), y = "cores",
-       title = "Prominence spectrum: one decaying tail, no gap") +
-  theme_cda()
+```{r fig-diff-nw, fig.cap = "Signed difference between observed occurrence and predicted suitability at field points, north-west survey cluster. Red: under-rated; blue: over-rated. Point size scales with magnitude.", fig.width = 7.5, fig.height = 6.5}
+p_nw
 ```
 
-Reading the curve numerically:
-
-```{r tab-survival}
-knitr::kable(
-  surv[round(delta, 3) %in% c(0, 0.01, 0.02, 0.05, 0.10, 0.15, 0.20, 0.25),
-       .(delta, peaks_per_patch = round(peaks_per_patch, 2))],
-  col.names = c("delta", "mean cores / patch"),
-  caption = "Peaks recovered per patch at representative delta values.")
+```{r fig-diff-south, fig.cap = "Southern survey cluster, as in the previous figure.", fig.width = 7.5, fig.height = 6}
+p_south
 ```
 
-The merge rate falls smoothly as `delta` grows and never flattens into a plateau.
-A noise/signal scale would show as a dip in the merge rate, where flooding stalls across an empty prominence gap.
-There is no such dip, and the log-prominence spectrum is a single decaying tail with no gap.
-The surface is a continuous gradient with no characteristic prominence scale.
-
-**The resolution is not the cause.** The filtration recovers ~31 cores per patch at infinitesimal prominence, with every saddle resolved, so nothing is lost to the 9 m grid.
-The absence of a scale is a property of the modelled suitability, not of the method.
-
-## Why the raw surface shows one tail, not two modes
-
-```{r land-values}
-#| include: false
-mass0   <- land[scope == "full" & is.na(q), value]
-suit_fr <- land[scope == "suitable>=0.45" & is.na(q), value]
-med_s   <- land[scope == "suitable>=0.45" & q == 0.5, value]
+```{r fig-variogram, fig.cap = "Empirical variogram of signed residuals; point size scales with the number of pairs per lag. Dashed line: total sample variance.", fig.width = 7.5, fig.height = 4.5}
+p_vgm
 ```
 
-These surfaces are raw model output, with no Platt correction and no AOA restriction.
-Across the landscape, `r sprintf("%.1f%%", 100*mass0)` of cells are exactly 0 and suitable habitat (≥0.45) is only `r sprintf("%.2f%%", 100*suit_fr)` of the landscape, decaying smoothly from the 0.45 floor (median `r sprintf("%.2f", med_s)`) out to 1.0.
-There is one absence mode at zero and no second presence mode, so the relief `delta` competes against is a smooth, skewed tail.
+**Result.** The errors are small and, at the surveyed scale, spatially unstructured.
+The typical absolute difference is `r sprintf("%.2f", med_abs)` in probability units (mean `r sprintf("%.2f", mean_abs)`), and only `r n_big` of `r nrow(pts)` points miss by more than 0.5.
+Over- and under-predictions roughly cancel, consistent with the near-calibrated pooled curve of the main text.
+The signed-difference maps show large residuals of both signs sitting side by side rather than forming coherent patches.
+The variogram makes this quantitative: its semivariance equals the total sample variance (`r sprintf("%.3f", tot_var)`) from the shortest lag (`r sprintf("%.3f", gamma0)` at `r round(v$dist[1])` m) onward and never climbs, a pure-nugget field.
+There was no spatial structure in the residuals to interpolate.
 
-**Conclusion.** `delta` has no analytical optimum: the prominence spectrum of a raw SDM surface is a continuous gradient, as expected.
+Two caveats bound the result.
+The predictions are read from the surface the model was trained on, so these are **in-sample** residuals and understate the true error.
+The held-out test partition from the train/test split will replace them when that file is recovered (see note below).
+The field sample is confined to two small survey clusters, so this speaks only to within-cluster scales below about 2 km, not to broad-scale bias or unsurveyed landscape.
+This is the same coverage limit that defines the area of applicability (Appendix 4).
 
-Use the `delta` that gives a useful result for the decision at hand, and document the choice.
-Three anchors can set it, strongest first:
+**Conclusion.** Run this residual diagnostic on any model, because the finding is specific to the model and data.
+Where a model's residuals *are* autocorrelated, the signed-difference map and variogram will show it.
+Residual (regression) kriging can then turn that structure into a bias-correction surface or a per-unit flag, recovering spatial mis-prediction that a decision curve cannot see.
+We found no such structure in this dataset.
 
-1. **Noise model, `delta ≈ k·σ`.** Set `delta` from a per-pixel predictive SD, the only route that makes it an inference, though the model spread is not yet available.
-2. **Spatial-autocorrelation floor.** Smooth the surface to its variogram range before taking prominence, which injects a defensible scale but relocates the choice into the bandwidth.
-3. **Operational, round, top-down (what to use now).** Search `delta` from the largest sensible value downward in round 0.05 steps `{0.25, 0.20, 0.15, 0.10, 0.05}`, stopping when a decrement first adds more than one core per patch:
-
-```{r stopping-rule}
-g <- surv[round(delta, 3) %in% c(0.05, 0.10, 0.15, 0.20, 0.25)][order(-delta)]
-g[, `cores added by this step down` := round(c(NA, diff(peaks_per_patch)), 2)]
-knitr::kable(g[, .(delta, `mean cores / patch` = round(peaks_per_patch, 2), `cores added by this step down`)],
-             caption = sprintf("Top-down 0.05 search. Stop at the last delta before a step adds >1 core/patch: delta = %.2f.", d_stop))
-```
-
-```{r stopping-note}
-#| include: false
-# d_stop is computed in fig-survival and reused here; it is the recommended operational default.
-```
-
-With the current threshold (`sens_spec = 0.45`), that rule lands on `delta` = `r d_stop`, so only the most prominent cores split and everything shallower is left whole.
-The 10-acre subpatch cap already bounds unit *size*, so `delta` can run coarse and leave the rest to the area cap.
+<!-- TODO (RCB): swap the in-sample predictions for the held-out TEST partition from the
+     train/test split (on disk on the other machine). Re-run residuals-compute against those
+     points; everything downstream (diff maps, variogram, the pure-nugget conclusion) recomputes.
+     If the hold-out residuals DO show structure, add the residual-kriging correction + a
+     bootstrap ensemble for uncertainty on any patch-level re-tag. -->

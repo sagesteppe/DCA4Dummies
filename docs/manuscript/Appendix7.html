@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 
-<title>Appendix 7 — Priority Ranking of Patches</title>
+<title>Appendix 7: Prominence is a Heuristic for Patch Delineation, not an Optimizable Parameter</title>
 <style>
 code{white-space: pre-wrap;}
 span.smallcaps{font-variant: small-caps;}
@@ -34,35 +34,6 @@ ul.task-list li input[type="checkbox"] {
 <link href="Appendix7_files/libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
 <link href="Appendix7_files/libs/bootstrap/bootstrap-7378cd731137d12be44de6bbe0799380.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 
-  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
-  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
-
-<script type="text/javascript">
-const typesetMath = (el) => {
-  if (window.MathJax) {
-    // MathJax Typeset
-    window.MathJax.typeset([el]);
-  } else if (window.katex) {
-    // KaTeX Render
-    var mathElements = el.getElementsByClassName("math");
-    var macros = [];
-    for (var i = 0; i < mathElements.length; i++) {
-      var texText = mathElements[i].firstChild;
-      if (mathElements[i].tagName == "SPAN") {
-        window.katex.render(texText.data, mathElements[i], {
-          displayMode: mathElements[i].classList.contains('display'),
-          throwOnError: false,
-          macros: macros,
-          fleqn: false
-        });
-      }
-    }
-  }
-}
-window.Quarto = {
-  typesetMath
-};
-</script>
 
 <link rel="stylesheet" href="../styles.css">
 </head>
@@ -71,13 +42,20 @@ window.Quarto = {
 
 <div id="quarto-content" class="page-columns page-rows-contents page-layout-article">
 <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
-  
-<div class="quarto-alternate-formats"><h2>Other Formats</h2><ul><li><a href="Appendix7.pdf"><i class="bi bi-file-pdf"></i>PDF</a></li></ul></div></div>
+  <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul class="collapse">
+  <li><a href="#the-prominence-spectrum-has-no-gap" id="toc-the-prominence-spectrum-has-no-gap" class="nav-link active" data-scroll-target="#the-prominence-spectrum-has-no-gap">The prominence spectrum has no gap</a></li>
+  <li><a href="#why-the-raw-surface-shows-one-tail-not-two-modes" id="toc-why-the-raw-surface-shows-one-tail-not-two-modes" class="nav-link" data-scroll-target="#why-the-raw-surface-shows-one-tail-not-two-modes">Why the raw surface shows one tail, not two modes</a></li>
+  </ul>
+<div class="quarto-alternate-formats"><h2>Other Formats</h2><ul><li><a href="Appendix7.pdf"><i class="bi bi-file-pdf"></i>PDF</a></li></ul></div></nav>
+</div>
 <main class="content" id="quarto-document-content">
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
-<h1 class="title">Appendix 7 — Priority Ranking of Patches</h1>
+<h1 class="title">Appendix 7: Prominence is a Heuristic for Patch Delineation, not an Optimizable Parameter</h1>
 </div>
 
 
@@ -94,61 +72,142 @@ window.Quarto = {
 </header>
 
 
-<p>Each term is rescaled to <span class="math inline">\([0,1]\)</span> and oriented so <strong>higher = higher survey priority</strong>; the index is their (optionally weighted) sum. <span class="math inline">\(\widetilde{\,\cdot\,}\)</span> denotes a min–max rescale.</p>
-<p><span class="math display">\[\text{Rank}(x) = P + D_g + D_r + S + A + C\]</span></p>
-<section id="model-suitability" class="level3">
-<h3 class="anchored" data-anchor-id="model-suitability">Model suitability</h3>
-<p>Models how likely a patch is to be real habitat, from the SDM itself.</p>
-<p><strong>P — predicted suitability.</strong> The patch’s mean modelled suitability (<code>prob_mean</code>), rescaled.</p>
-<blockquote class="blockquote">
-<p><em>More suitable patches are more likely to hold the taxon.</em></p>
-</blockquote>
-<p><span class="math display">\[P(x) = \widetilde{\,\mathrm{prob\_mean}(x)\,}\]</span></p>
+<p><strong>Situation.</strong> Our watershed patch delineation splits a region of suitable habitat wherever two probability peaks (<em>cores</em>) are separated by a deep enough valley (a <em>neck</em>). That depth is controlled by <code>delta</code>: the minimum drop in predicted probability between two peaks required to keep them as separate patches. This appendix determines whether a <em>suitable</em> <code>delta</code> can be derived analytically from the data, or whether it can only be specified subjectively by a user.</p>
+<p><strong>Experiment.</strong> Each core is <em>born</em> at its summit probability and <em>dies</em> when the surface, flooded downward, spills it into a taller neighbour through a saddle. Its <em>prominence</em> is that survival depth, <code>peak − saddle</code>, and <code>delta</code> discards every core whose prominence falls below it. Operationally the split is a fill on the inverted surface, <code>wbt_fill_depressions(1 - pr, max_depth = delta)</code>, so <code>delta</code> is measured in the same probability units as the predictions. A <em>suitable</em> <code>delta</code> would therefore announce itself as a gap in the distribution of core prominences, a scale separating noise bumps from genuine cores. We measured every core’s prominence across a stratified sample of the patches large enough to hold more than one core.</p>
+<p><strong>Result.</strong> We tested three ways for a data-intrinsic <code>delta</code>: the prominence spectrum, the grid resolution, and the shape of the raw surface. None names one.</p>
+<section id="the-prominence-spectrum-has-no-gap" class="level2">
+<h2 class="anchored" data-anchor-id="the-prominence-spectrum-has-no-gap">The prominence spectrum has no gap</h2>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div id="fig-delta-survival" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-delta-survival-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="Appendix7_files/figure-html/fig-delta-survival-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" width="1050">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-delta-survival-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;1: Mean cores recovered per patch as delta rises. Dashed line: delta = 0.05; dotted line: stopping-rule value derived below.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div id="fig-delta-spectrum" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-delta-spectrum-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="Appendix7_files/figure-html/fig-delta-spectrum-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" width="1050">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-delta-spectrum-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;2: Pooled core prominences (log10, &gt; 1e-4). The comb is the prediction surface’s 0.002 quantization (501 levels). Dashed line: default delta (0.05).
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>Reading the curve numerically:</p>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Peaks recovered per patch at representative delta values.</caption>
+<thead>
+<tr class="header">
+<th style="text-align: right;">delta</th>
+<th style="text-align: right;">mean cores / patch</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">0.00</td>
+<td style="text-align: right;">31.17</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">0.01</td>
+<td style="text-align: right;">18.65</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">0.02</td>
+<td style="text-align: right;">12.37</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">0.05</td>
+<td style="text-align: right;">4.71</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">0.10</td>
+<td style="text-align: right;">2.20</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">0.15</td>
+<td style="text-align: right;">1.47</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">0.20</td>
+<td style="text-align: right;">1.17</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">0.25</td>
+<td style="text-align: right;">1.05</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>The merge rate falls smoothly as <code>delta</code> grows and never flattens into a plateau. A noise/signal scale would show as a dip in the merge rate, where flooding stalls across an empty prominence gap. There is no such dip, and the log-prominence spectrum is a single decaying tail with no gap. The surface is a continuous gradient with no characteristic prominence scale.</p>
+<p><strong>The resolution is not the cause.</strong> The filtration recovers ~31 cores per patch at infinitesimal prominence, with every saddle resolved, so nothing is lost to the 9 m grid. The absence of a scale is a property of the modelled suitability, not of the method.</p>
 </section>
-<section id="dispersal" class="level3">
-<h3 class="anchored" data-anchor-id="dispersal">Dispersal</h3>
-<p>Models the likelihood of propagules to reach a patch of suitable habitat.</p>
-<p><strong>Dg — geographic distance.</strong> Geographic distance from a known population <span class="math inline">\(\{o_k\}\)</span>.</p>
-<blockquote class="blockquote">
-<p><em>Patches with shorter distances are more likely to be occupied.</em></p>
-</blockquote>
-<p><span class="math display">\[D_g(x) = 1 - \widetilde{\min_k \lVert x - o_k \rVert}\]</span></p>
-<p><strong>Dr — resistance distance.</strong> Resistance distance from a known population <span class="math inline">\(R\)</span>.</p>
-<blockquote class="blockquote">
-<p><em>Patches with lower values, and less geographic distance, are more likely to be occupied.</em></p>
-</blockquote>
-<p><span class="math display">\[D_r(x) = 1 - \widetilde{\min_k \; \mathrm{cost}_R(x, o_k)}\]</span></p>
-</section>
-<section id="historic-survey-effort" class="level3">
-<h3 class="anchored" data-anchor-id="historic-survey-effort">Historic survey effort</h3>
-<p>Models patches with higher survey efforts are more likely to not have an undocumented presence.</p>
-<p><strong>S — survey intensity (bias surface).</strong> Well-surveyed ground is <em>less</em> likely to still hide an undocumented population. A continuous Gaussian field of target-group records.</p>
-<blockquote class="blockquote">
-<p><em>Well-surveyed patches are less likely to have an undocumented population.</em></p>
-</blockquote>
-<p><span class="math display">\[S(x)=\sum_j w_j \sum_{i\in j}\exp\!\left(-\frac{\lVert x-p_{ij}\rVert^2}{2\sigma^2}\right)\]</span></p>
-<ul>
-<li><strong>Additive</strong> over species <span class="math inline">\(j\)</span> (one pass, no per-species surfaces).</li>
-<li><strong>Weight</strong> <span class="math inline">\(w_j=(\varphi_j/n_j)^{\text{damp}}\)</span>: inverse frequency, <span class="math inline">\(\varphi_j\)</span> = share of the species’ p95 box inside the domain. Since <span class="math inline">\(\varphi\le1\le n\)</span>, <span class="math inline">\(w\in(0,1]\)</span> — no cap.</li>
-<li>Floor species at <span class="math inline">\(n_j \ge 5\)</span>; plots (FIA/AIM/VegBank) collapse to one point at <span class="math inline">\(w=1\)</span>. <span class="math inline">\(\sigma=100\)</span> m, kernel cut at <span class="math inline">\(4\sigma\)</span>.</li>
-<li>Into the index as <strong>sparsity</strong> <span class="math inline">\(1-\tilde S\)</span> (rescaled by the 0.95 quantile, not the max).</li>
-</ul>
-</section>
-<section id="operational" class="level3">
-<h3 class="anchored" data-anchor-id="operational">Operational</h3>
-<p>Models which suitable patches are most accessible for survey work.</p>
-<p><strong>A — accessibility.</strong> Travel time to patch from an origin (e.g.&nbsp;field office) over a road, trail, and eventually raster surface (off-trail) graph. Off-trail speed is Tobler speed <span class="math inline">\(v = 6\,e^{-3.5\,|s+0.05|}\)</span> (times an off-trail penalty).</p>
-<blockquote class="blockquote">
-<p><em>How accessible is each patch.</em></p>
-</blockquote>
-<p><span class="math display">\[A(x) = 1 - \tilde t(x), \qquad t(x) = \min_{\text{origin}}\big[\, t_{\text{road}} + t_{\text{trail}} + t_{\text{hop}} \,\big]\]</span></p>
-<p><strong>C — complementarity.</strong> An isolation penalty, scored by <em>area</em> to be resilient to small patch fragments. Walk outward over the network, cheapest patch to visit first, accumulating neighbouring patch acreage <span class="math inline">\(a_j\)</span> until a day’s worth of survey work (default) <span class="math inline">\(A^{*}\!\approx 50\)</span> ac is gathered.</p>
-<blockquote class="blockquote">
-<p><em>How many other patches would be visited on the same trip.</em></p>
-</blockquote>
-<p><span class="math display">\[C(x) = 1 - \tilde r(x), \qquad r(x) = \min\Big\{\, d : \textstyle\sum_{\,\mathrm{cost}\le d} a_j \ge A^{*} \,\Big\}\]</span></p>
-<hr>
-<p>Implemented in <code>lsed</code>: <code>survey_surface()</code> (S); <code>geo_distance()</code>, <code>build_resistance()</code> + <code>cost_distance()</code> (Dg, Dr); <code>accessibility()</code>, <code>complementarity()</code> (A, C).</p>
+<section id="why-the-raw-surface-shows-one-tail-not-two-modes" class="level2">
+<h2 class="anchored" data-anchor-id="why-the-raw-surface-shows-one-tail-not-two-modes">Why the raw surface shows one tail, not two modes</h2>
+<p>These surfaces are raw model output, with no Platt correction and no AOA restriction. Across the landscape, 83.4% of cells are exactly 0 and suitable habitat (≥0.45) is only 0.23% of the landscape, decaying smoothly from the 0.45 floor (median 0.54) out to 1.0. There is one absence mode at zero and no second presence mode, so the relief <code>delta</code> competes against is a smooth, skewed tail.</p>
+<p><strong>Conclusion.</strong> <code>delta</code> has no analytical optimum: the prominence spectrum of a raw SDM surface is a continuous gradient, as expected.</p>
+<p>Use the <code>delta</code> that gives a useful result for the decision at hand, and document the choice. Three anchors can set it, strongest first:</p>
+<ol type="1">
+<li><strong>Noise model, <code>delta ≈ k·σ</code>.</strong> Set <code>delta</code> from a per-pixel predictive SD, the only route that makes it an inference, though the model spread is not yet available.</li>
+<li><strong>Spatial-autocorrelation floor.</strong> Smooth the surface to its variogram range before taking prominence, which injects a defensible scale but relocates the choice into the bandwidth.</li>
+<li><strong>Operational, round, top-down (what to use now).</strong> Search <code>delta</code> from the largest sensible value downward in round 0.05 steps <code>{0.25, 0.20, 0.15, 0.10, 0.05}</code>, stopping when a decrement first adds more than one core per patch:</li>
+</ol>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Top-down 0.05 search. Stop at the last delta before a step adds &gt;1 core/patch: delta = 0.10.</caption>
+<thead>
+<tr class="header">
+<th style="text-align: right;">delta</th>
+<th style="text-align: right;">mean cores / patch</th>
+<th style="text-align: right;">cores added by this step down</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">0.25</td>
+<td style="text-align: right;">1.05</td>
+<td style="text-align: right;">NA</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">0.20</td>
+<td style="text-align: right;">1.17</td>
+<td style="text-align: right;">0.12</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">0.15</td>
+<td style="text-align: right;">1.47</td>
+<td style="text-align: right;">0.30</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">0.10</td>
+<td style="text-align: right;">2.20</td>
+<td style="text-align: right;">0.72</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">0.05</td>
+<td style="text-align: right;">4.71</td>
+<td style="text-align: right;">2.52</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>With the current threshold (<code>sens_spec = 0.45</code>), that rule lands on <code>delta</code> = 0.1, so only the most prominent cores split and everything shallower is left whole. The 10-acre subpatch cap already bounds unit <em>size</em>, so <code>delta</code> can run coarse and leave the rest to the area cap.</p>
 </section>
 
 </main>

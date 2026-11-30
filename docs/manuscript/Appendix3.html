@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 
-<title>Appendix 3 - Decision Curves are Resilient to mis-Estimations of Landscape Prevalence</title>
+<title>Appendix 3: Calculating a Default Plausibility Band for DCAs from a Reported Scalar</title>
 <style>
 code{white-space: pre-wrap;}
 span.smallcaps{font-variant: small-caps;}
@@ -71,19 +71,13 @@ window.Quarto = {
 
 <div id="quarto-content" class="page-columns page-rows-contents page-layout-article">
 <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
-  <nav id="TOC" role="doc-toc" class="toc-active">
-    <h2 id="toc-title">On this page</h2>
-   
-  <ul class="collapse">
-  <li><a href="#a-fixed-fraction-view-a-central-estimate-that-is-off-by-a-set-amount" id="toc-a-fixed-fraction-view-a-central-estimate-that-is-off-by-a-set-amount" class="nav-link active" data-scroll-target="#a-fixed-fraction-view-a-central-estimate-that-is-off-by-a-set-amount">A fixed-fraction view: a central estimate that is off by a set amount</a></li>
-  </ul>
-<div class="quarto-alternate-formats"><h2>Other Formats</h2><ul><li><a href="Appendix3.pdf"><i class="bi bi-file-pdf"></i>PDF</a></li></ul></div></nav>
-</div>
+  
+<div class="quarto-alternate-formats"><h2>Other Formats</h2><ul><li><a href="Appendix3.pdf"><i class="bi bi-file-pdf"></i>PDF</a></li></ul></div></div>
 <main class="content" id="quarto-document-content">
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
-<h1 class="title">Appendix 3 - Decision Curves are Resilient to mis-Estimations of Landscape Prevalence</h1>
+<h1 class="title">Appendix 3: Calculating a Default Plausibility Band for DCAs from a Reported Scalar</h1>
 </div>
 
 
@@ -100,44 +94,39 @@ window.Quarto = {
 </header>
 
 
-<p><strong>Situation.</strong> Every decision curve is anchored to an estimate of the taxon’s landscape prevalence <span class="math inline">\(\pi\)</span>. However, the true prevalence is unknown; and expected to higher inthe AOA than across the whole domain. Hence, the user chosen prevalence might affect the estimated net benefit from the DCA curve. Here we determine the affect the accuracy of the prevalence estimate has on DCA curves.</p>
-<p><strong>Experiment.</strong> Using the per-point method, we recompute the decision curve for the example model across a plausible prevalence band in each context: <strong>1–5% across the whole domain</strong> and <strong>2–10% within the AOA</strong>. For each context we swept <span class="math inline">\(\pi\)</span> across its band and recorded, at every threshold, the envelope of net benefit the SDM delivers and the envelope of the survey-all reference. The width of each envelope is the sensitivity of the curve to the prevalence assumption; whether the SDM envelope stays above both references is whether the <em>decision</em> is sensitive to it.</p>
-<p><strong>Result.</strong> The two contexts have different sensitivity to prevalence uncertainty. Across the whole domain the SDM envelope is narrow and sits entirely above both references through the whole decision-relevant range — at the “survey five to find one” threshold it spans only about 3.6 percentage points of net benefit and never drops to the survey-none line. The <em>decision</em> is robust: anywhere in the 1–5% band the model is worth using.</p>
-<p>Within the AOA the same sweep produces a much wider envelope (about points at the same threshold). At the optimistic (10%) end of the band the in-domain curve keeps clear benefit through the relevant thresholds, but at the pessimistic (2%) end its lower edge drops below survey-none almost immediately (p_t ≈ 2%). The in-domain comparison retains only the hard absences, and net benefit scales with how much there is to find, so the curve is far more exposed to the prevalence estimate.</p>
+<p><strong>Situation.</strong> The reported PR-AUC is based on a single calculation of the evaluation set, and is shaped by the stochasticity inherent in the train/evaluation set split. Our recent work (Benkendorf et al.&nbsp;2027) shows that models fit under the same conditions can have a wide range of PR-AUC estimates from this split stochasticity. For users with access to the evaluation set, the variance in the point estimate can be formalised with a confidence interval. However, for users with only the reported scalar, there is no viable route to calculate a CI. Here we show that a plausibility band, effective for some decisions, can be calculated.</p>
+<p><strong>Experiment.</strong> We build the band by putting a <em>plausible range</em> on the reported PR-AUC and propagating it through <span class="math inline">\(\mu\)</span>. We first quantify the spread directly: at a fixed configuration we refit the running example under ten replicate splits, changing only the train/test partition, so the across-seed standard deviation of PR-AUC is the partition-to-partition variability. We anchor that spread on the metric, not on <span class="math inline">\(\mu\)</span>: a fixed shift in <span class="math inline">\(\mu\)</span> means different things across taxa and prevalences, whereas a spread in PR-AUC is exactly what replicate splits produce. We then repeat the calibration across every presence:absence ratio from 1:1 to 1:50 to see whether the spread depends on the design ratio. We propagate the pooled spread with <code>nb_binormal_band()</code>, which maps the reported PR-AUC and its <span class="math inline">\(\pm\)</span>spread endpoints to <span class="math inline">\(\mu\)</span> (inverting <code>ap_binormal()</code> at the evaluation prevalence) and reads each off <code>nb_binormal()</code> at the 2.5% target prevalence (as in Appendix 1). Finally we validate the summary-route band against the model-free per-point bootstrap of <code>nb_exact_ci()</code>, computed from the same model’s held-out predictions.</p>
+<p><strong>Result.</strong> The partition-to-partition spread is substantial but, on the reported metric, stable. Across the seventeen ratios the PR-AUC standard deviation sits near 3.8 points (pooled default 0.038), with individual swings as large as 12 points between partitions of the <em>same</em> model. It barely tracks the P:A ratio (Figure 1, left), which makes a single pooled default defensible: a manager can pair a reported PR-AUC with a plausible spread without knowing the design ratio. The ROC-AUC spread behaves oppositely (Figure 1, right), shrinking roughly 9-fold from balanced to rare designs as the hold-out fills with easy absences. Anchoring the band on ROC-AUC would require a ratio-specific spread; anchoring on the reported PR-AUC does not.</p>
 <div class="cell" data-layout-align="center">
 <div class="cell-output-display">
-<div id="fig-prevalence-sensitivity" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center">
+<div id="fig-band-calibration" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center">
 <figure class="quarto-float quarto-float-fig figure">
-<div aria-describedby="fig-prevalence-sensitivity-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="Appendix3_files/figure-html/fig-prevalence-sensitivity-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" width="1050">
+<div aria-describedby="fig-band-calibration-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="Appendix3_files/figure-html/fig-band-calibration-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" width="1050">
 </div>
-<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-prevalence-sensitivity-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;1: Decision curves for the example model recomputed per-point across a plausible prevalence band. Each band is the net-benefit envelope as the assumed prevalence sweeps its range. The whole-domain curve is narrow and stays above both references, so the decision is insensitive to the prevalence estimate; the in-domain curve is wide and can cross the references.
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-band-calibration-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;1: Across-seed standard deviation of PR-AUC (left) and ROC-AUC (right) by training P:A ratio, one point per ratio. The dashed line is the pooled PR-AUC spread (~3.8 points).
 </figcaption>
 </figure>
 </div>
 </div>
 </div>
-<section id="a-fixed-fraction-view-a-central-estimate-that-is-off-by-a-set-amount" class="level2">
-<h2 class="anchored" data-anchor-id="a-fixed-fraction-view-a-central-estimate-that-is-off-by-a-set-amount">A fixed-fraction view: a central estimate that is off by a set amount</h2>
-<p>The band above shows what happens across a wide range of plausible prevalences. A practitioner usually has a single working estimate and a worry of a different shape: <em>my estimate is probably in the right neighbourhood, but it could be off by a quarter, a half, three-quarters.</em> A manager who records 3% in the AOA when the truth is 6% has not used an implausible value, just one that is 50% low. Here we fix a central true prevalence in each context (3% whole domain, 6% within AOA) and redraw the curve as the submitted estimate departs from it by ±25%, ±50% and ±75%.</p>
-<p>Because the per-point action at a threshold does not depend on prevalence, misspecifying it does not change <em>which</em> sites you survey; it only distorts the net benefit you should anticipate. This distortion is small where there is little to find and large where there is more: across the whole domain even a 75%-low estimate keeps the curve above survey-none throughout, so the model stays clearly worthwhile. Within the AOA the break-even threshold, where the drawn curve meets survey-none, moves from about 8% at the true 6% to roughly 4% if the estimate is 50% low and 12% if it is 50% high, so a modest error slides the apparent range of useful thresholds up or down by a meaningful margin.</p>
+<p>Carried onto the decision curve, that metric uncertainty produces a narrow band that does not change the decision. For the example model (reported PR-AUC 0.82 at its 3.3% evaluation prevalence, central <span class="math inline">\(\mu = 3.04\)</span>), the <span class="math inline">\(\pm0.038\)</span> PR-AUC spread spans only about 0.2 points of net benefit at the “survey five to find one” threshold. Its lower edge stays above both the survey-all and survey-none references across the entire decision-relevant range (Figure 2). The summary band brackets the per-point bootstrap of the raw predictions (whose own 80% lower edge sits about 0.1 points below its curve at the same threshold).</p>
 <div class="cell" data-layout-align="center">
 <div class="cell-output-display">
-<div id="fig-prevalence-misspecification" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center">
+<div id="fig-binormal-band" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center">
 <figure class="quarto-float quarto-float-fig figure">
-<div aria-describedby="fig-prevalence-misspecification-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="Appendix3_files/figure-html/fig-prevalence-misspecification-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" width="1050">
+<div aria-describedby="fig-binormal-band-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="Appendix3_files/figure-html/fig-binormal-band-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" width="1050">
 </div>
-<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-prevalence-misspecification-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;2: The same example model, now with a single central true prevalence (3% whole domain, 6% within AOA) misspecified by a fixed fraction. The heavy dark line is the truth; warmer curves overestimate, cooler curves underestimate. The dashed line is survey-all at the true prevalence. Across the whole domain the curve is well above both references even at a 75%-low estimate. While within the AOA the same fractional error swings the gap, and the break-even threshold, substantially, because net benefit there is far more sensitive to prevalence.
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-binormal-band-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;2: Summary-route decision curve for one model, with a band from the reported PR-AUC +/- the pooled partition spread (gold). The per-point curve with its 80% bootstrap lower edge (green, dashed) and treat-all (orange) are overlaid.
 </figcaption>
 </figure>
 </div>
 </div>
 </div>
-<p><strong>Conclusion.</strong> It is worth buffering occurence points, to estimate the prevalence, and to calculate the area of AOA, using a GIS, to refine estimates. Where the curve stays clear of the survey-all and survey-none references, as across the whole domain here, both a wide plausible range and a sizeable error in a central estimate leave the recommendation intact. Within the AOA, whose narrower, harder comparison makes net benefit scale steeply with prevalence, the same uncertainty moves the break-even threshold enough to change the advice; pin the prevalence down before trusting the curve at selective thresholds. In every case the prevalence estimate changes the net benefit you <em>expect</em>, not the sites the model tells you to survey at a given threshold.</p>
-</section>
+<p><strong>Conclusion.</strong> A decision curve reconstructed from a single reported PR-AUC should not be drawn as a bare line: the metric moves by a few points between train/test partitions, and that movement propagates through <span class="math inline">\(\mu\)</span> into the curve. Because the PR-AUC spread is near-constant across design ratios, a single pooled default (the partition-to-partition standard deviation of the reported metric) gives a defensible plausibility band without raw predictions or a model object. Where the band’s lower edge stays clear of survey-all and survey-none, as for the example model here, the recommendation survives the uncertainty and the summary route can stand in for the per-point bootstrap it is shown to match.</p>
 
 </main>
 <!-- /main column -->

@@ -1,5 +1,5 @@
 ---
-title: "Appendix 7 — Priority Ranking of Patches"
+title: "Appendix 7: Prominence is a Heuristic for Patch Delineation, not an Optimizable Parameter"
 format:
   html: default
   pdf:
@@ -18,69 +18,214 @@ format:
       - \postdate{}
 ---
 
-Each term is rescaled to $[0,1]$ and oriented so **higher = higher survey priority**; the index is their (optionally weighted) sum. $\widetilde{\,\cdot\,}$ denotes a min–max rescale.
+```{r setup}
+#| include: false
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE,
+                      fig.align = "center", dpi = 150)
+suppressPackageStartupMessages({library(data.table); library(ggplot2); library(terra)})
+HERE <- ".." # this .qmd lives in manuscript/; repo root is ..
+if (requireNamespace("lsed", quietly = TRUE)) library(lsed)                   # metric helpers (optional here)
+for (f in list.files(file.path(HERE, "R"), "^fn_.*\\.R$", full.names = TRUE)) source(f)  # local palette & theme
+if (!exists("theme_cda")) theme_cda <- function() theme_minimal(base_size = 12)
+```
 
-$$\text{Rank}(x) = P + D_g + D_r + S + A + C$$
+**Situation.** Our watershed patch delineation splits a region of suitable habitat wherever two probability peaks (*cores*) are separated by a deep enough valley (a *neck*). 
+That depth is controlled by `delta`: the minimum drop in predicted probability between two peaks required to keep them as separate patches.
+This appendix determines whether a *suitable* `delta` can be derived analytically from the data, or whether it can only be specified subjectively by a user.
 
-### Model suitability
+**Experiment.** Each core is *born* at its summit probability and *dies* when the surface, flooded downward, spills it into a taller neighbour through a saddle.
+Its *prominence* is that survival depth, `peak − saddle`, and `delta` discards every core whose prominence falls below it.
+Operationally the split is a fill on the inverted surface, `wbt_fill_depressions(1 - pr, max_depth = delta)`, so `delta` is measured in the same probability units as the predictions.
+A *suitable* `delta` would therefore announce itself as a gap in the distribution of core prominences, a scale separating noise bumps from genuine cores.
+We measured every core's prominence across a stratified sample of the patches large enough to hold more than one core.
 
-Models how likely a patch is to be real habitat, from the SDM itself.
+```{r delta-compute}
+#| include: false
+## Exact topological persistence of maxima for each sampled patch, pooled. Cached to data/ so the
+## render is cheap; delete the three CSVs (or set force <- TRUE) to recompute.
+force   <- FALSE
+f_prom  <- file.path(HERE, "data", "delta_prominence_sample.csv")
+f_surv  <- file.path(HERE, "data", "delta_survival.csv")
+f_land  <- file.path(HERE, "data", "delta_landscape_summary.csv")
 
-**P — predicted suitability.** The patch's mean modelled suitability (`prob_mean`), rescaled.
+if (force || !all(file.exists(f_prom, f_surv, f_land))) {
+  set.seed(1)
+  patch_id <- terra::rast(file.path(HERE, "data", "raster", "example-patches.tif"))
+  pr       <- terra::rast(file.path(HERE, "data", "raster",
+                                    "1-3arc-Iteration1-PA1:35DO:0-Seed5001-Pr.tif"))
+  nc <- terra::ncol(patch_id); nr <- terra::nrow(patch_id)
+  ca <- prod(terra::res(patch_id))
 
-> *More suitable patches are more likely to hold the taxon.*
+  pid_v <- terra::values(patch_id)[, 1]
+  pr_v  <- terra::values(pr)[, 1]
+  keep  <- !is.na(pid_v)
+  by_patch <- split(which(keep), pid_v[keep])
+  acres    <- vapply(by_patch, function(x) length(x) * ca / 4046.856, numeric(1))
 
-$$P(x) = \widetilde{\,\mathrm{prob\_mean}(x)\,}$$
+  ## stratified sample across size classes (delta only bites where a patch can hold >1 core)
+  pick <- function(ids, n) if (length(ids) <= n) ids else sample(ids, n)
+  samp <- c(pick(names(acres)[acres >= 2 & acres < 5], 80),
+            pick(names(acres)[acres >= 5 & acres < 10], 80),
+            names(acres)[acres >= 10])
 
-### Dispersal
+  dR <- c(-1,-1,-1, 0, 0, 1, 1, 1); dC <- c(-1, 0, 1,-1, 1,-1, 0, 1)   # 8-neighbourhood
 
-Models the likelihood of propagules to reach a patch of suitable habitat. 
+  ## prominence of every non-global peak in one patch (superlevel-set union-find)
+  persist_patch <- function(cells) {
+    n <- length(cells); if (n < 2) return(numeric(0))
+    v   <- pr_v[cells]
+    ord <- order(v, decreasing = TRUE)          # process tallest first
+    cells_o <- cells[ord]; v_o <- v[ord]
+    r_o <- (cells_o - 1L) %/% nc; c_o <- (cells_o - 1L) %% nc
+    ei <- integer(0); ej <- integer(0)
+    for (k in seq_along(dR)) {
+      nr2 <- r_o + dR[k]; nc2 <- c_o + dC[k]
+      ok  <- nr2 >= 0 & nr2 < nr & nc2 >= 0 & nc2 < nc
+      gnb <- ifelse(ok, nr2 * nc + nc2 + 1L, NA_integer_)
+      j   <- match(gnb, cells_o); valid <- !is.na(j)
+      ei <- c(ei, which(valid)); ej <- c(ej, j[valid])
+    }
+    lo <- pmin(ei, ej); hi <- pmax(ei, ej); k <- lo < hi
+    adj <- split(lo[k], hi[k])                   # later-added node -> its taller neighbours
+    parent <- integer(n); birth <- numeric(n); added <- logical(n)
+    find <- function(x) { while (parent[x] != x) { parent[x] <<- parent[parent[x]]; x <- parent[x] }; x }
+    proms <- numeric(0)
+    for (t in seq_len(n)) {
+      parent[t] <- t; birth[t] <- v_o[t]; added[t] <- TRUE
+      nb <- adj[[as.character(t)]]; if (is.null(nb)) next
+      nb <- nb[added[nb]]; if (!length(nb)) next
+      roots <- unique(c(find(t), vapply(nb, find, integer(1))))
+      if (length(roots) == 1) next
+      surv <- roots[which.max(birth[roots])]
+      dead <- roots[roots != surv]
+      proms <- c(proms, birth[dead] - v_o[t])    # prominence = peak - merging saddle
+      for (d in dead) parent[d] <- surv
+      parent[find(t)] <- surv
+    }
+    proms
+  }
 
-**Dg — geographic distance.** Geographic distance from a known population $\{o_k\}$.
+  rows <- vector("list", length(samp))
+  for (i in seq_along(samp)) {
+    p <- persist_patch(by_patch[[ samp[i] ]])
+    if (length(p)) rows[[i]] <- data.table(patch = samp[i], acres = acres[samp[i]], prominence = p)
+  }
+  prom_dt <- rbindlist(rows)
+  prom_dt[, patch := NULL]                        # keep it small; acres carried for stratified views
+  fwrite(prom_dt, f_prom)
 
-> *Patches with shorter distances are more likely to be occupied.*
+  ## peak-survival curve: mean peaks/patch = 1 (global) + (#prominences > delta)/n_patches
+  npatch <- length(samp)
+  grid   <- seq(0, 0.25, by = 0.0025)
+  surv   <- data.table(delta = grid,
+                       peaks_per_patch = sapply(grid, function(d) 1 + sum(prom_dt$prominence > d) / npatch),
+                       n_patches = npatch)
+  fwrite(surv, f_surv)
 
-$$D_g(x) = 1 - \widetilde{\min_k \lVert x - o_k \rVert}$$
+  ## landscape-level distribution (the relief delta competes against), computed once
+  v  <- pr_v[!is.na(pr_v)]
+  s  <- v[v >= 0.45]
+  qs <- c(0, .25, .5, .75, .9, .95, .99, .999, 1)
+  land <- data.table(
+    scope = c(rep("full", length(qs)), rep("suitable>=0.45", length(qs))),
+    q = rep(qs, 2), value = c(quantile(v, qs), quantile(s, qs)))
+  land <- rbind(land,
+    data.table(scope = "full", q = NA, value = mean(v == 0)),            # mass at exactly 0
+    data.table(scope = "suitable>=0.45", q = NA, value = length(s)/length(v)))  # suitable fraction
+  fwrite(land, f_land)
+}
 
-**Dr — resistance distance.** Resistance distance from a known population $R$.
+prom <- fread(f_prom); surv <- fread(f_surv); land <- fread(f_land)
+npatch <- surv$n_patches[1]
+```
 
-> *Patches with lower values, and less geographic distance, are more likely to be occupied.*
+**Result.** We tested three ways for a data-intrinsic `delta`: the prominence spectrum, the grid resolution, and the shape of the raw surface.
+None names one.
 
-$$D_r(x) = 1 - \widetilde{\min_k \; \mathrm{cost}_R(x, o_k)}$$
+## The prominence spectrum has no gap
 
-### Historic survey effort
+```{r fig-survival}
+#| label: fig-delta-survival
+#| fig-cap: "Mean cores recovered per patch as delta rises. Dashed line: delta = 0.05; dotted line: stopping-rule value derived below."
+d_stop <- {
+  g <- surv[round(delta, 3) %in% c(0.05, 0.10, 0.15, 0.20, 0.25)][order(-delta)]
+  g[, added := c(NA, diff(peaks_per_patch))]       # cores gained by stepping delta DOWN into this row
+  fb <- which(g$added > 1)[1]                      # first step that adds >1 core/patch
+  if (is.na(fb)) min(g$delta) else g$delta[fb - 1] # the delta just before that step
+}
+ggplot(surv, aes(delta, peaks_per_patch)) +
+  geom_line(linewidth = 1, colour = "#2b6cb0") +
+  geom_vline(xintercept = 0.05, linetype = "dashed", colour = "grey45") +
+  geom_vline(xintercept = d_stop, linetype = "dotted", colour = "#c05621", linewidth = 0.8) +
+  scale_x_continuous(breaks = seq(0, 0.25, 0.05)) +
+  labs(x = expression("Prominence threshold  " * delta * "  (probability units)"),
+       y = "Mean cores recovered per patch",
+       title = "Cores recovered per delta: a smooth decay, not a staircase with a step") +
+  theme_cda()
+```
 
-Models patches with higher survey efforts are more likely to not have an undocumented presence.
+```{r fig-spectrum}
+#| label: fig-delta-spectrum
+#| fig-cap: "Pooled core prominences (log10, > 1e-4). The comb is the prediction surface's 0.002 quantization (501 levels). Dashed line: default delta (0.05)."
+ggplot(prom[prominence > 1e-4], aes(log10(prominence))) +
+  geom_histogram(bins = 60, fill = "grey55") +
+  geom_vline(xintercept = log10(0.05), linetype = "dashed", colour = "grey30") +
+  labs(x = expression(log[10] * "(prominence)"), y = "cores",
+       title = "Prominence spectrum: one decaying tail, no gap") +
+  theme_cda()
+```
 
-**S — survey intensity (bias surface).** Well-surveyed ground is *less* likely to still hide an undocumented population. A continuous Gaussian field of target-group records. 
+Reading the curve numerically:
 
-> *Well-surveyed patches are less likely to have an undocumented population.*
+```{r tab-survival}
+knitr::kable(
+  surv[round(delta, 3) %in% c(0, 0.01, 0.02, 0.05, 0.10, 0.15, 0.20, 0.25),
+       .(delta, peaks_per_patch = round(peaks_per_patch, 2))],
+  col.names = c("delta", "mean cores / patch"),
+  caption = "Peaks recovered per patch at representative delta values.")
+```
 
-$$S(x)=\sum_j w_j \sum_{i\in j}\exp\!\left(-\frac{\lVert x-p_{ij}\rVert^2}{2\sigma^2}\right)$$
+The merge rate falls smoothly as `delta` grows and never flattens into a plateau.
+A noise/signal scale would show as a dip in the merge rate, where flooding stalls across an empty prominence gap.
+There is no such dip, and the log-prominence spectrum is a single decaying tail with no gap.
+The surface is a continuous gradient with no characteristic prominence scale.
 
-- **Additive** over species $j$ (one pass, no per-species surfaces).
-- **Weight** $w_j=(\varphi_j/n_j)^{\text{damp}}$: inverse frequency, $\varphi_j$ = share of the species' p95 box inside the domain. Since $\varphi\le1\le n$, $w\in(0,1]$ — no cap.
-- Floor species at $n_j \ge 5$; plots (FIA/AIM/VegBank) collapse to one point at $w=1$. $\sigma=100$ m, kernel cut at $4\sigma$.
-- Into the index as **sparsity** $1-\tilde S$ (rescaled by the 0.95 quantile, not the max).
+**The resolution is not the cause.** The filtration recovers ~31 cores per patch at infinitesimal prominence, with every saddle resolved, so nothing is lost to the 9 m grid.
+The absence of a scale is a property of the modelled suitability, not of the method.
 
-### Operational
+## Why the raw surface shows one tail, not two modes
 
-Models which suitable patches are most accessible for survey work. 
+```{r land-values}
+#| include: false
+mass0   <- land[scope == "full" & is.na(q), value]
+suit_fr <- land[scope == "suitable>=0.45" & is.na(q), value]
+med_s   <- land[scope == "suitable>=0.45" & q == 0.5, value]
+```
 
-**A — accessibility.** Travel time to patch from an origin (e.g. field office) over a road, trail, and eventually raster surface (off-trail) graph. 
-Off-trail speed is Tobler speed $v = 6\,e^{-3.5\,|s+0.05|}$ (times an off-trail penalty). 
+These surfaces are raw model output, with no Platt correction and no AOA restriction.
+Across the landscape, `r sprintf("%.1f%%", 100*mass0)` of cells are exactly 0 and suitable habitat (≥0.45) is only `r sprintf("%.2f%%", 100*suit_fr)` of the landscape, decaying smoothly from the 0.45 floor (median `r sprintf("%.2f", med_s)`) out to 1.0.
+There is one absence mode at zero and no second presence mode, so the relief `delta` competes against is a smooth, skewed tail.
 
-> *How accessible is each patch.*
+**Conclusion.** `delta` has no analytical optimum: the prominence spectrum of a raw SDM surface is a continuous gradient, as expected.
 
-$$A(x) = 1 - \tilde t(x), \qquad t(x) = \min_{\text{origin}}\big[\, t_{\text{road}} + t_{\text{trail}} + t_{\text{hop}} \,\big]$$
+Use the `delta` that gives a useful result for the decision at hand, and document the choice.
+Three anchors can set it, strongest first:
 
-**C — complementarity.** An isolation penalty, scored by *area* to be resilient to small patch fragments. 
-Walk outward over the network, cheapest patch to visit first, accumulating neighbouring patch acreage $a_j$ until a day's worth of survey work (default) $A^{*}\!\approx 50$ ac is gathered. 
+1. **Noise model, `delta ≈ k·σ`.** Set `delta` from a per-pixel predictive SD, the only route that makes it an inference, though the model spread is not yet available.
+2. **Spatial-autocorrelation floor.** Smooth the surface to its variogram range before taking prominence, which injects a defensible scale but relocates the choice into the bandwidth.
+3. **Operational, round, top-down (what to use now).** Search `delta` from the largest sensible value downward in round 0.05 steps `{0.25, 0.20, 0.15, 0.10, 0.05}`, stopping when a decrement first adds more than one core per patch:
 
-> *How many other patches would be visited on the same trip.*
+```{r stopping-rule}
+g <- surv[round(delta, 3) %in% c(0.05, 0.10, 0.15, 0.20, 0.25)][order(-delta)]
+g[, `cores added by this step down` := round(c(NA, diff(peaks_per_patch)), 2)]
+knitr::kable(g[, .(delta, `mean cores / patch` = round(peaks_per_patch, 2), `cores added by this step down`)],
+             caption = sprintf("Top-down 0.05 search. Stop at the last delta before a step adds >1 core/patch: delta = %.2f.", d_stop))
+```
 
-$$C(x) = 1 - \tilde r(x), \qquad r(x) = \min\Big\{\, d : \textstyle\sum_{\,\mathrm{cost}\le d} a_j \ge A^{*} \,\Big\}$$
+```{r stopping-note}
+#| include: false
+# d_stop is computed in fig-survival and reused here; it is the recommended operational default.
+```
 
----
-
-Implemented in `lsed`: `survey_surface()` (S); `geo_distance()`, `build_resistance()` + `cost_distance()` (Dg, Dr); `accessibility()`, `complementarity()` (A, C).
+With the current threshold (`sens_spec = 0.45`), that rule lands on `delta` = `r d_stop`, so only the most prominent cores split and everything shallower is left whole.
+The 10-acre subpatch cap already bounds unit *size*, so `delta` can run coarse and leave the rest to the area cap.

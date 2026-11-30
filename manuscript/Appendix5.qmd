@@ -1,5 +1,5 @@
 ---
-title: "Appendix 5: Calculating a Default Plausibility Band for DCAs from a Reported Scalar"
+title: "Appendix 5: Areas of Applicability Shrink as Function of the Number of Covariates in a Model"
 format:
   html: default
   pdf:
@@ -22,157 +22,132 @@ format:
 #| include: false
 knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE,
                       fig.align = "center", dpi = 150)
-suppressPackageStartupMessages({library(data.table); library(ggplot2)})
+suppressPackageStartupMessages({library(terra); library(CAST); library(caret); library(data.table); library(ggplot2)})
 HERE <- ".." # this .qmd lives in manuscript/; repo root is ..
 library(lsed)                                                                 # metric helpers, now the lsed package
 for (f in list.files(file.path(HERE, "R"), "^fn_.*\\.R$", full.names = TRUE)) source(f)  # local figure palette & theme
 ```
 
-**Situation.**
-The reported PR-AUC is based on a single calculation of the evaluation set, and is shaped by the stochasticity inherent in the train/evaluation set split.
-Our recent work (Benkendorf et al. 2027) shows that models fit under the same conditions can have a wide range of PR-AUC estimates from this split stochasticity.
-For users with access to the evaluation set, the variance in the point estimate can be formalised with a confidence interval.
-However, for users with only the reported scalar, there is no viable route to calculate a CI.
-Here we show that a plausibility band, effective for some decisions, can be calculated. 
+**Situation.** The area of applicability (AOA) is the part of the landscape where a model interpolates rather than extrapolates. 
+It is defined by measuring how dissimilar each location is, in predictor space, from the training data (Meyer & Pebesma 2021). 
+Because that dissimilarity is measured across *all* of a model's covariates, the AOA is a property of predictor-space geometry, not of the response. 
+Adding covariates, even uninformative ones, stretches the space the training sample must span, and a fixed, spatially clustered survey then fills proportionally less of it. 
 
-**Experiment.** We build the band by putting a *plausible range* on the reported PR-AUC and propagating it through $\mu$.
-We first quantify the spread directly: at a fixed configuration we refit the running example under ten replicate splits, changing only the train/test partition, so the across-seed standard deviation of PR-AUC is the partition-to-partition variability.
-We anchor that spread on the metric, not on $\mu$: a fixed shift in $\mu$ means different things across taxa and prevalences, whereas a spread in PR-AUC is exactly what replicate splits produce.
-We then repeat the calibration across every presence:absence ratio from 1:1 to 1:50 to see whether the spread depends on the design ratio.
-We propagate the pooled spread with `nb_binormal_band()`, which maps the reported PR-AUC and its $\pm$spread endpoints to $\mu$ (inverting `ap_binormal()` at the evaluation prevalence) and reads each off `nb_binormal()` at the 2.5% target prevalence (as in Appendix 1).
-Finally we validate the summary-route band against the model-free per-point bootstrap of `nb_exact_ci()`, computed from the same model's held-out predictions. 
+**Experiment.** Following the virtual-species convention (Grimmett et al. 2021), each replicate is one simulated landscape: twelve spatially autocorrelated predictors and a rare species whose true niche depends on only the first three. 
+Within each replicate we drew a single clustered survey, then fit a GLM using the first $K$ covariates for $K = 2, 3, 4, 6, 8, 10, 12$.
+For each model we computed the AOA with `CAST::aoa()` and recorded the fraction of the landscape inside it. 
+We scored every model two ways: with equal variable weights, and with the dissimilarity weighted by the fitted model's variable importance. 
+Within a replicate everything but the number of covariates was held fixed, so any change in the AOA is attributable to dimensionality alone. 
+We repeated the whole simulation over ten random landscapes (seeds 1–10) to see how general the effect was.
 
-```{r calibrate}
+```{r simulate-aoa}
 #| include: false
-## (i) Calibrate the plausible metric spread from replicate seeds.
-## Within a fixed config (resolution x iteration x P:A ratio) the hold-out prevalence is ~constant,
-## so the across-seed spread of a metric is partition-to-partition noise, cleanly separated from
-## prevalence. PR-AUC (ap_pointwise at the eval prevalence) is the reported metric; ROC-AUC
-## (roc_auc, prevalence-invariant) is carried alongside only to show WHY we anchor on PR-AUC.
-d <- fread(file.path(HERE, "data", "holdout_point_predictions.csv"))
-d <- d[calibration == "raw" & design == "spatial_mapping" & grepl("^1arc-Iteration1", model)]
-d[, pa := round(as.numeric(sub(".*PA1:([0-9.]+)DO.*", "\\1", model)))]
+Kseq <- c(2, 3, 4, 6, 8, 10, 12)
 
-perm <- d[, {
-  if (uniqueN(Presence) < 2 || .N < 30) .SD[0]
-  else {
-    pih <- mean(Presence)
-    .(pa = pa[1], seed = seed[1], eval_prev = pih,
-      pr = ap_pointwise(Presence, prob, pih), auc = roc_auc(Presence, prob))
+## One replicate: build a landscape + virtual species + clustered survey, return the AOA fraction per K
+## and (for the rings map) each model's DI/threshold field.
+sim_one <- function(seed) {
+  set.seed(seed)
+  nx <- ny <- 80; P <- 12
+  r0 <- rast(nrows = ny, ncols = nx, xmin = 0, xmax = 1, ymin = 0, ymax = 1)
+  xy <- xyFromCell(r0, 1:ncell(r0))
+  smooth_field <- function(x, y, nh = 4, mf = 1.6) {   # spatially autocorrelated, standardised
+    v <- numeric(length(x))
+    for (k in 1:nh) v <- v + rnorm(1) * sin(2*pi*(runif(1,-mf,mf)*x + runif(1,-mf,mf)*y) + runif(1,0,2*pi))
+    as.numeric(scale(v))
   }
-}, by = model]
+  L <- sapply(1:P, function(j) smooth_field(xy[,1], xy[,2]))
+  env <- rast(r0, nlyr = P); values(env) <- L; names(env) <- sprintf("v%02d", 1:P)
+  pres <- rbinom(nrow(L), 1, plogis(-3.0 + 1.6*L[,1] - 1.3*L[,2] + 0.9*L[,3] - 0.7*L[,1]*L[,2]))  # niche on v01-v03
+  n_tr <- 300; rad <- 0.16                            # one accessible survey core
+  sx <- pmin(pmax(0.5 + rnorm(n_tr, 0, rad), 0), 1); sy <- pmin(pmax(0.5 + rnorm(n_tr, 0, rad), 0), 1)
+  cells <- cellFromXY(env, cbind(sx, sy))
+  tr <- data.table(L[cells, ]); setnames(tr, names(env))
+  tr[, pa := factor(ifelse(pres[cells] == 1, "pres", "abs"), levels = c("abs", "pres"))]  # caret needs a factor outcome
+  ## Each model scored two ways: DI with EQUAL variable weights, and the CAST-recommended default
+  ## where the DI is weighted by the fitted model's variable importance (caret::varImp -> |z| for a GLM),
+  ## which down-weights weak predictors. The second is driven by the caret `train` object itself.
+  fr <- list(); rings <- vector("list", length(Kseq))
+  for (i in seq_along(Kseq)) {
+    vars  <- names(env)[1:Kseq[i]]; trv <- as.data.frame(tr[, ..vars])
+    m     <- train(x = trv, y = tr$pa, method = "glm", family = "binomial",
+                   trControl = trainControl(method = "none"))                 # the SDM (caret GLM)
+    a_eq  <- aoa(newdata = env[[vars]], train = trv, verbose = FALSE)         # equal variable weights
+    a_imp <- aoa(newdata = env[[vars]], model = m,   verbose = FALSE)         # weighted by the model's varImp
+    fr[[i]] <- data.table(seed = seed, K = Kseq[i],
+                          weighting = c("equal", "importance"),
+                          aoa_frac  = c(mean(values(a_eq$AOA)  == 1, na.rm = TRUE),
+                                        mean(values(a_imp$AOA) == 1, na.rm = TRUE)))
+    rings[[i]] <- data.table(xy, K = Kseq[i], ratio = values(a_imp$DI)[,1] / a_imp$parameters$threshold)  # importance-weighted
+  }
+  list(frac = rbindlist(fr), rings = rbindlist(rings), sx = sx, sy = sy)
+}
 
-cal <- perm[, .(nseed = .N, eval_prev = mean(eval_prev),
-                `PR-AUC`  = sd(pr),      # across-seed SD within the config
-                `ROC-AUC` = sd(auc),
-                pr_range  = diff(range(pr))), by = pa][order(pa)]
-fwrite(cal, file.path(HERE, "data", "binormal_band_calibration.csv"))
+res  <- lapply(1:10, sim_one)                         # 10 replicate landscapes
+allf <- rbindlist(lapply(res, `[[`, "frac"))
+allf[, weighting := factor(weighting, levels = c("equal", "importance"),
+                           labels = c("equal weighting", "importance weighting"))]
+fwrite(allf, file.path(HERE, "data", "aoa_covariate_fraction.csv"))
+r1   <- res[[1]]                                      # representative landscape for the rings map
 
-SPREAD    <- median(cal[["PR-AUC"]])          # pooled default: typical across-seed PR-AUC SD
-pr_sd_pts <- 100 * SPREAD
-pr_swing  <- 100 * max(cal$pr_range)          # largest observed partition-to-partition PR-AUC swing
-auc_ratio <- cal[["ROC-AUC"]][cal$pa == 1] / cal[["ROC-AUC"]][cal$pa == 30]  # AUC spread shrinkage
-n_rep     <- as.integer(round(mean(cal$nseed)))
+## summary + prose numbers (per weighting)
+summ <- allf[, .(mean = mean(aoa_frac), lo = min(aoa_frac), hi = max(aoa_frac)), by = .(K, weighting)]
+mget_mean <- function(wl, k) 100 * summ[weighting == wl & K == k, mean]
+eq_lo <- mget_mean("equal weighting", min(Kseq));      eq_hi <- mget_mean("equal weighting", max(Kseq))
+im_lo <- mget_mean("importance weighting", min(Kseq)); im_hi <- mget_mean("importance weighting", max(Kseq))
+wide_im <- dcast(allf[weighting == "importance weighting"], seed ~ K, value.var = "aoa_frac")
+n_decline <- sum(wide_im[[as.character(max(Kseq))]] < wide_im[[as.character(min(Kseq))]])  # importance: smaller at 12 than 2
 
-## Figure 1: across-seed metric spread vs P:A ratio. PR-AUC flat (supports one pooled default);
-## ROC-AUC shrinks as the hold-out gains absences (would not support a single default).
-long <- melt(cal, id.vars = "pa", measure.vars = c("PR-AUC", "ROC-AUC"),
-             variable.name = "metric", value.name = "sd")
-hl <- data.table(metric = factor("PR-AUC", levels = c("PR-AUC", "ROC-AUC")), y = SPREAD)
-p_cal <- ggplot(long, aes(pa, sd, colour = metric)) +
-  geom_hline(data = hl, aes(yintercept = y), linetype = "dashed", colour = cda_cols[["summary"]]) +
-  geom_point(size = 1.6, alpha = 0.8) +
-  geom_smooth(method = "loess", se = FALSE, linewidth = 0.6, show.legend = FALSE) +
-  facet_wrap(~metric, scales = "free_y") +
-  scale_colour_manual(values = c("PR-AUC" = cda_cols[["summary"]], "ROC-AUC" = cda_cols[["naive"]]),
-                      guide = "none") +
-  scale_x_log10() +
-  labs(x = "Training P:A ratio (1 : x)", y = "Across-seed SD of the metric",
-       title = "Variance in the reported metric") +
+## Figure: AOA boundary as a contracting contour ring, one per covariate count, on one landscape
+p_rings <- ggplot(r1$rings, aes(x, y)) +
+  geom_point(data = data.table(x = r1$sx, y = r1$sy), size = 0.3, colour = "grey55", alpha = 0.6) +
+  geom_contour(aes(z = ratio, colour = K, group = K), breaks = 1, linewidth = 0.7) +
+  scale_colour_gradient(name = "covariates", low = cda_cols[["ratio_low"]], high = cda_cols[["aoa"]], breaks = Kseq) +
+  coord_equal(expand = FALSE) +
+  labs(title = "The area of applicability contracts as covariates accumulate",
+       subtitle = "One landscape, importance-weighted AOA: each ring is a model's boundary; grey points are the survey.") +
+  theme_cda() + theme(axis.text = element_blank(), axis.ticks = element_blank(),
+                      axis.title = element_blank(), panel.grid = element_blank())
+ggsave(file.path(HERE, "figures", "aoa_covariate_rings.png"), p_rings, width = 7, height = 5.6, dpi = 150)
+
+## Figure: mean fraction within AOA by covariate count, equal vs importance weighting (range over 10 replicates)
+p_bars <- ggplot(summ, aes(factor(K), mean, fill = weighting)) +
+  geom_col(width = 0.7, position = position_dodge(0.7)) +
+  geom_errorbar(aes(ymin = lo, ymax = hi), width = 0.18, linewidth = 0.3, colour = "grey30",
+                position = position_dodge(0.7)) +
+  scale_fill_manual(name = NULL, values = c("equal weighting" = cda_cols[["ratio_low"]],
+                                            "importance weighting" = cda_cols[["aoa"]])) +
+  scale_y_continuous(labels = scales::percent, limits = c(0, 1), expand = expansion(c(0, 0.08))) +
+  labs(x = "Number of covariates in the model", y = "Landscape within AOA",
+       title = "Fewer covariates, larger area of applicability — weighting barely helps",
+       subtitle = "Bars = mean over 10 replicate landscapes; whiskers = range. Importance weighting does not undo the contraction.") +
   theme_cda()
-ggsave(file.path(HERE, "figures", "binormal_band_calibration.png"), p_cal, width = 8.5, height = 4.2, dpi = 150)
+ggsave(file.path(HERE, "figures", "aoa_covariate_bars.png"), p_bars, width = 7.5, height = 4.4, dpi = 150)
 ```
 
-**Result.** The partition-to-partition spread is substantial but, on the reported metric, stable.
-Across the seventeen ratios the PR-AUC standard deviation sits near `r sprintf("%.1f", pr_sd_pts)` points (pooled default `r sprintf("%.3f", SPREAD)`), with individual swings as large as `r sprintf("%.0f", pr_swing)` points between partitions of the *same* model.
-It barely tracks the P:A ratio (Figure 1, left), which makes a single pooled default defensible: a manager can pair a reported PR-AUC with a plausible spread without knowing the design ratio.
-The ROC-AUC spread behaves oppositely (Figure 1, right), shrinking roughly `r sprintf("%.0f", auc_ratio)`-fold from balanced to rare designs as the hold-out fills with easy absences.
-Anchoring the band on ROC-AUC would require a ratio-specific spread; anchoring on the reported PR-AUC does not.
+**Result.** Averaged over the ten replicates, the equal-weight AOA falls from `r sprintf("%.0f%%", eq_lo)` of the landscape at two covariates to `r sprintf("%.0f%%", eq_hi)` at twelve.
+Importance weighting barely changes this: the AOA still falls from `r sprintf("%.0f%%", im_lo)` to `r sprintf("%.0f%%", im_hi)`, and in all `r n_decline` of 10 replicates it was smaller at twelve covariates than at two (second figure).
+Only three covariates define the species, but the nine noise predictors carry enough spurious GLM importance that down-weighting them does not spare the AOA.
+Weighting softens the contraction by only a few points.
+Geometrically (first figure) every model's AOA is anchored on the surveyed core, and the boundary contracts toward it as covariates are added.
+Low-dimensional models reach far across the landscape; high-dimensional ones retreat to the environments the survey sampled.
+The decline is steepest over the first few covariates and then flattens, as later predictors add less new space once the easy coverage is spent.
 
 ```{r}
-#| label: fig-band-calibration
-#| fig-cap: !expr 'sprintf("Across-seed standard deviation of PR-AUC (left) and ROC-AUC (right) by training P:A ratio, one point per ratio. The dashed line is the pooled PR-AUC spread (~%.1f points).", pr_sd_pts)'
-p_cal
+#| label: fig-aoa-rings
+#| fig-cap: "Importance-weighted AOA boundaries (dissimilarity index = threshold) for one virtual species and one clustered survey (grey points). Darker rings use more covariates."
+p_rings
 ```
-
-```{r band}
-#| include: false
-## (ii) Propagate the pooled spread into a decision-curve plausibility band for the example model,
-## and overlay the model-free per-point bootstrap (nb_exact_ci) as the honest sampling band.
-PI <- 0.025                                        # target landscape prevalence (as Appendix 1)
-PT <- seq(0.005, 0.25, by = 0.005)                 # decision-relevant threshold range
-EX <- "1arc-Iteration1-PA1:30DO:0-Seed5101"        # same example model as Appendices 1-3
-
-e   <- d[model == EX]
-pih <- mean(e$Presence)
-pr  <- ap_pointwise(e$Presence, e$prob, pih)       # the single number a practitioner would report
-
-## summary-route plausibility band: reported PR-AUC +/- the calibrated spread, propagated through mu.
-## side = "both" here to shade the envelope; the function itself defaults to the lower edge alone.
-band <- nb_binormal_band(pr, PI, PT, spread = SPREAD, pi0 = pih, side = "both")
-mu   <- attr(band, "mu")
-
-## per-point sampling band from the raw predictions: 80% lower edge (the decision-relevant downside).
-set.seed(1)
-ci <- nb_exact_ci(e$Presence, e$prob, PI, PT, B = 999, level = 0.8, cores = 3)
-
-ta  <- nb_treat_all(PI, PT)
-df  <- data.table(pt = PT,
-                  sum_mid = band$nb, sum_lo = band$lower, sum_hi = band$upper,
-                  ex_mid = ci$nb, ex_lo = ci$lower, treat_all = ta)
-fwrite(df, file.path(HERE, "data", "binormal_band_example.csv"))
-
-## prose numbers at the "survey 5 to find 1" threshold
-PT_MARK  <- 0.20
-at       <- df[which.min(abs(pt - PT_MARK))]
-sum_w    <- 100 * (at$sum_hi - at$sum_lo)          # summary band full width (points of NB)
-ex_w     <- 100 * (at$ex_mid - at$ex_lo)           # per-point 80% lower gap
-lo_above <- df[sum_lo <= treat_all | sum_lo <= 0, pt]
-robust   <- length(lo_above) == 0                  # summary lower edge clears both references throughout?
-
-cols <- c("Summary band" = cda_cols[["summary"]], "Per-point (bootstrap)" = cda_cols[["naive"]],
-          "Survey all" = cda_cols[["treat_all"]])
-p_band <- ggplot(df, aes(pt)) +
-  geom_hline(yintercept = 0, colour = cda_cols[["treat_none"]], linewidth = 0.7) +
-  geom_vline(xintercept = PT_MARK, colour = "grey55", linetype = "dotted") +
-  geom_ribbon(aes(ymin = sum_lo, ymax = sum_hi, fill = "Summary band"), alpha = 0.35) +
-  geom_ribbon(aes(ymin = ex_lo,  ymax = ex_mid, fill = "Per-point (bootstrap)"), alpha = 0.30) +
-  geom_line(aes(y = sum_mid, colour = "Summary band"), linewidth = 0.9) +
-  geom_line(aes(y = ex_mid,  colour = "Per-point (bootstrap)"), linewidth = 0.7, linetype = "22") +
-  geom_line(aes(y = treat_all, colour = "Survey all"), linewidth = 0.5, linetype = "12") +
-  scale_fill_manual(values = cols, name = NULL) +
-  scale_colour_manual(values = cols, name = NULL) +
-  scale_x_continuous(labels = scales::percent) +
-  coord_cartesian(ylim = c(-0.01, 0.035)) +          # the decision region; clip treat-all's deep tail
-  labs(x = expression("Threshold probability  " * p[t]), y = "Net benefit",
-       title = "Summary-route decision curve with a calibrated plausibility band",
-       subtitle = sprintf("Example model, %.1f%% target. Band = reported PR-AUC +/- %.3f (pooled partition spread).", 100 * PI, SPREAD)) +
-  theme_cda()
-ggsave(file.path(HERE, "figures", "binormal_band_example.png"), p_band, width = 8.5, height = 5, dpi = 150)
-```
-
-Carried onto the decision curve, that metric uncertainty produces a narrow band that does not change the decision.
-For the example model (reported PR-AUC `r sprintf("%.2f", pr)` at its `r sprintf("%.1f%%", 100 * pih)` evaluation prevalence, central $\mu = `r sprintf("%.2f", mu[["central"]])`$), the $\pm`r sprintf("%.3f", SPREAD)`$ PR-AUC spread spans only about `r sprintf("%.1f", sum_w)` points of net benefit at the "survey five to find one" threshold.
-Its lower edge stays above both the survey-all and survey-none references across the `r if (robust) "entire" else "most of the"` decision-relevant range (Figure 2).
-The summary band brackets the per-point bootstrap of the raw predictions (whose own 80% lower edge sits about `r sprintf("%.1f", ex_w)` points below its curve at the same threshold).
 
 ```{r}
-#| label: fig-binormal-band
-#| fig-cap: "Summary-route decision curve for one model, with a band from the reported PR-AUC +/- the pooled partition spread (gold). The per-point curve with its 80% bootstrap lower edge (green, dashed) and treat-all (orange) are overlaid."
-p_band
+#| label: fig-aoa-bars
+#| fig-cap: "Landscape fraction within the AOA by number of covariates, under equal and importance weighting. Bars are means of ten replicate landscapes; whiskers are ranges."
+p_bars
 ```
 
-**Conclusion.**
-A decision curve reconstructed from a single reported PR-AUC should not be drawn as a bare line: the metric moves by a few points between train/test partitions, and that movement propagates through $\mu$ into the curve.
-Because the PR-AUC spread is near-constant across design ratios, a single pooled default (the partition-to-partition standard deviation of the reported metric) gives a defensible plausibility band without raw predictions or a model object.
-Where the band's lower edge stays clear of survey-all and survey-none, as for the example model here, the recommendation survives the uncertainty and the summary route can stand in for the per-point bootstrap it is shown to match.
+**Conclusion.** The AOA is a dimensionality budget: every covariate a model carries is a direction in which the training sample must resemble the landscape, so richer models interpolate over less of it.
+Weighting the dissimilarity by variable importance does not restore the budget, because weak predictors retain enough spurious importance to keep spending it.
+This is the geometric counterpart to the skill downgrade of Appendix 4 and the shifting in-AOA prevalence of Appendix 2.
+Restricting to the AOA is more consequential, not less, for a many-covariate model. 
+Prefer parsimonious covariate sets when a broad area of applicability matters.
+Always report the AOA alongside the model, because two models of equal apparent skill can apply to very different fractions of the same landscape.

@@ -94,7 +94,7 @@ p_baseline
 The same model scored two ways at 5% prevalence — *naive* on the full hold-out, and *AOA-honest*
 on the in-domain points only (presences vs the hard, environmentally-similar absences) — with both
 reweighted to the same prevalence. The gap is the inflation from trivially rejecting easy, far-from-
-suitable absences. (The ROC-AUC drop across all models is quantified in Appendix 2.)
+suitable absences. (The ROC-AUC drop across all models is quantified in Appendix 4.)
 
 {{< include _aoa_downgrade.qmd >}}
 
@@ -200,7 +200,7 @@ write.csv(
 ## Subpatch delineation — suitability banding (alternative)
 
 An alternative to the compact k-means cap above, carried on this branch as a reusable lever. The
-delta investigation (Appendix 6) showed the prediction surface has no defensible prominence
+delta investigation (Appendix 7) showed the prediction surface has no defensible prominence
 threshold, so instead of inventing splits we **stratify each oversized patch by fixed suitability
 bands**, then snap sub-threshold pieces into their highest-band contiguous neighbour, and finally
 cap anything still too big geometrically. Two deliberate choices: (1) the bands run on the **raw,

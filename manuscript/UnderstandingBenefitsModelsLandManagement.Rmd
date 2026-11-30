@@ -72,7 +72,7 @@ library(terra)
 A great number of ecological models with land management applications are now being developed. 
 However, the ability of land managers to use models for decision making is limited as a function of their resources (i.e. capital) allotable to enacting actions [@taddeo2026species]. 
 Accordingly, a manager weighing allocating resources to difference decisions may be swayed towards actions with higher changesof successs.
-However, the benefit of applying models in decision making can be difficult to estimate *a priori*, and a mismatch between the expectations of a model and it's results observed on the ground can lead to managers being discouraged from continuing to use models generated in academic research, or for particular types of applications. 
+However, the benefit of applying models in decision making can be difficult to estimate *a priori*, and a mismatch between the expectations of a model and it's results observed on the ground can lead to managers being discouraged from continuing to use models generated for particular applications. 
 Hence models should accurately convey their expected utility, rather than focusing on their novelty in solving a particular problem - a key trait required for their publication in most journals.  
 
 Here, we show that a framework used in clinical medical settings for decision making can help understand under what conditions a model can be helpful, and how they can complement expert judgement. 
@@ -355,7 +355,7 @@ where $\hat p_i$ is the predicted probability for point $i$ and $p_t$ the thresh
 The weights sum to one and fix the effective prevalence at $\pi$, so a point's contribution is corrected to the landscape prevalence rather than the models training data.
 
 Our simulations (Appendix 1) indicate when a model was trained at a presence-to-absence (P:A) ratio different from the expected landscape prevalence, the summary route is biased and per-point predictions give more accurate curves.
-When the P:A ratio is closer to the landscape prevalence, the summary route is adequate and per-point predictions are unlikely to alter intepretations of the models benefits.
+When the P:A ratio is closer to the landscape prevalence, the summary route is adequate and per-point predictions are unlikely to alter intepretations of the models benefits, and the curves are robust to moderate mis-estimation of the landscape prevalence itself (Appendix 2).
 (Appendix 1). 
 
 #### Curve Uncertainty Metrics
@@ -366,7 +366,7 @@ WE DID THIS AND SIMILAR TO VICKERS, WHILE USEFUL TO HAVE, IT IS GENERALLY QUITE 
 
 Decision makers without access to the evaluation data cannot calculate a formal confidence interval. 
 However, sensitivity analysis offers a stand in plausibility band. 
-Based on simulations, where we repeatedly model species under similar conditions (pseudo-absence universe, presence absence ratios, covariate selection, and modelling methods), we offer an estimate that PR-AUC halfwidth varies by around 0.04 PR-AUC accuracy, as a starting point suggestion (Appendix 5)
+Based on simulations, where we repeatedly model species under similar conditions (pseudo-absence universe, presence absence ratios, covariate selection, and modelling methods), we offer an estimate that PR-AUC halfwidth varies by around 0.04 PR-AUC accuracy, as a starting point suggestion (Appendix 3)
 
 #### Naive formulation summary
 
@@ -389,10 +389,10 @@ Further pseudo-absences, may be located far enough in environmental or geographi
 A consequence of this relationship is that model results are expected to be less optimistic, models are expected to be less performant within the AOA than across the entire background landscape, because these easily-discerned absences inflate whole-landscape performance metrics (Lobos). 
 To calculate a DCA curve for the area of applicability a user will require the evaluation set predictions, training data, and raster covariates (to create the AOA mask, if not produced already) the procedure outlined in section "Using Per-point Predictions" and test data that fall within the AOA. 
 A user should also redefine their expected prevalence of the species within this subset of the landscape using the raster surfaces depicting the AOA; in nearly all scenarios the expected prevance within the AOA should be higher than across the entire landscape. 
-Across 128 models, restricting to the area of applicability lowered ROC-AUC by a median of ~25% and more than halved PR-AUC (from 0.61 to 0.25 at 5% prevalence); while the apparent skill shrinks sharply, yet net benefit stays positive at the decision-relevant thresholds (Appendix 2) and the models are likely to maintain their utility for users. 
+Across 128 models, restricting to the area of applicability lowered ROC-AUC by a median of ~25% and more than halved PR-AUC (from 0.61 to 0.25 at 5% prevalence); while the apparent skill shrinks sharply, yet net benefit stays positive at the decision-relevant thresholds (Appendix 4) and the models are likely to maintain their utility for users. 
 
 Note that AOAs are shaped as a function of the hyperdimensional space of independent variables. 
-Hence, models with fewer covariates, are able to retain larger AOAs (Appendix X). 
+Hence, models with fewer covariates, are able to retain larger AOAs (Appendix 5). 
 Notably our work shows that model evaluation using train/evaluation hold-outs are susceptible to stochastic variation in the skill metrics, and models with fewer covariates - while having marginally lower skill are likely to be roughly equally performant. 
 
 ![Decision curves for one model at 5% prevalence, calculated on the whole evaluation set (naive, orange) and restricted to the area of applicability (AOA-corrected, blue), with treat-all and treat-none references.](../figures/dca_aoa_inflation.png){#fig-aoa}
@@ -422,7 +422,7 @@ This is a separate quantity from the summary-versus-per-point discrepancy of App
 
 Secondly spatial bas may not be adequately addressed in the modelling process.
 Unfortunately, spatial biases cannot be addressed directly in DCA. 
-However, a correction using kriging regression, with bootstrap replicates, on model residuals of the evaluation set allow for mitigating this effect in the prediction surface itself. 
+However, a correction using kriging regression, with bootstrap replicates, on model residuals of the evaluation set allow for mitigating this effect in the prediction surface itself (Appendix 6). 
 
 ![Decision curves within the area of applicability at 5% prevalence, from raw SDM output (gold) and recalibrated probabilities (green), with treat-all and treat-none references. Cox calibration slope: whole hold-out `r sprintf("%.2f", cox_slope_pool)`; AOA `r sprintf("%.2f", cox_slope_in)`. Out-of-AOA points are omitted (too few presences).](../figures/dca_calibration.png){#fig-calibration}
 
@@ -458,7 +458,7 @@ We delineate patches on the example model's probability surface by binarizing at
 the sensitivity–specificity threshold (`sens_spec` = `r sens_spec`) and running a
 marker-controlled watershed on the masked surface: cores separated by a
 probability drop of at least the prominence `delta` (= `r delta`) split into
-distinct patches, even where that neck never crosses the binary threshold.
+distinct patches, even where that neck never crosses the binary threshold (Appendix 7).
 Suitable cells with no interior core fall back to connected-component labelling,
 so no habitat is dropped, yielding `r n_patches` candidate patches.
 Scoring each patch against ground-truth presences, and confirming stability of
@@ -477,7 +477,7 @@ where $P$ is the mean predicted probability of suitability for each patch $D$ ar
 $S$ is historic survey intensity, areas with high intensity are unlikely to have undocumented populations. 
 The final terms are operational, $A$ is accessibility to the patch and $C$ is the complementarity of the patch, i.e. how many more patches can be surveyed alongside it. 
 Each metric can take a varying weight term ($w$) to determine it's weighting in the ranking metrics.
-The formulations of each component are detailed in Appendix 7. 
+The formulations of each component are detailed in Appendix 8. 
 
 While we are of the opinion that expert opinion is the only suitable source for determining how distribute resources, e.g. field crews, to locations, this evidence-backed heuristic allows an efficient formal documentation and weighing of many considerations. 
 Minimising the time a decision maker requires to evaluate, and document, how they partition their resources. 
@@ -519,13 +519,14 @@ Data from the referred manuscript are available at [], and [].
 
 ### Appendices
 
-1) Corrected for landscape prevalence DCA Curves from Evaluation Data and Reported Scalars give Comparable Results
-2) Correcting DCA Curves to the Models Area of Applicability
-3) Decision Curves are Robust Against mis-Estimations of Landscape Prevalence
-4) Areas of Applicability Shrink as Function of the Number of Covariates in a Model
-5) Calculating a Default Plausibility Band for Repeated SDM's
-6) Watersheds of Habitat for Patch Creation
-7) Priority Ranking of Patches
+1) DCA Curves Corrected for landscape prevalence from Evaluation Data and Reported Scalars give Comparable Results
+2) Decision Curves are Robust Against mis-Estimations of Landscape Prevalence
+3) Calculating a Default Plausibility Band for Repeated SDM's
+4) Correcting DCA Curves to the Models Area of Applicability
+5) Areas of Applicability Shrink as Function of the Number of Covariates in a Model
+6) Reducing Spatial Bias in Predicted Surfaces
+7) Prominence is a Heuristic for Patch Delineation, not an Optimizable Parameter
+8) Priority Ranking of Patches
 
 ## target journals
 

@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 
-<title>Appendix 5 — Calculating a Default Plausibility Band for Repeated SDM’s</title>
+<title>Appendix 5: Areas of Applicability Shrink as Function of the Number of Covariates in a Model</title>
 <style>
 code{white-space: pre-wrap;}
 span.smallcaps{font-variant: small-caps;}
@@ -77,7 +77,7 @@ window.Quarto = {
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
-<h1 class="title">Appendix 5 — Calculating a Default Plausibility Band for Repeated SDM’s</h1>
+<h1 class="title">Appendix 5: Areas of Applicability Shrink as Function of the Number of Covariates in a Model</h1>
 </div>
 
 
@@ -94,40 +94,38 @@ window.Quarto = {
 </header>
 
 
-<p><strong>Situation.</strong> The summary route (Appendix 1) reconstructs an entire decision curve from a single reported discrimination metric by anchoring an equal-variance binormal ROC to it. However, a reported PR-AUC is a point estimate from one train/test partition, and few papers report uncertainty on them. Here we model how wide the decision curve’s <em>plausible</em> band becomes once we admit that the anchoring metric, and therefore the binormal separation <span class="math inline">\(\mu\)</span> is uncertain. We then calibrate the width of that finding from replicate models, from previous work, rather than assuming it.</p>
-<p><strong>Experiment.</strong> There is no sampling distribution to calculate a confidence interval from when a has only a scalar.<br>
-Rather than a CI, the uncertainty band must be estimated using a <em>plausible range</em> on scalar, propagated through <span class="math inline">\(\mu\)</span>. We anchor that range on the metric scale, not on <span class="math inline">\(\mu\)</span> directly: a fixed shift in <span class="math inline">\(\mu\)</span> has no stable meaning across taxa or prevalences, whereas a spread in PR-AUC is exactly what replicate partitions exhibit. First we <strong>calibrate</strong> the spread: for the running example’s resolution and iteration (<code>1arc</code>, Iteration 1) every presence:absence ratio from 1:1 to 1:30 was fit under roughly ten replicate seeds under the same configuration. But with a different train/test partition each iteration, so the across-seed spread of the reported metric within a fixed ratio is the partition-to-partition variability, measured directly. We then <strong>propagate</strong> the pooled spread through <code>nb_binormal_band()</code>, which converts the reported PR-AUC and its <span class="math inline">\(\pm\)</span>spread endpoints to <span class="math inline">\(\mu\)</span> (by inverting <code>ap_binormal()</code> at the evaluation prevalence) and reads each off <code>nb_binormal()</code> at the target landscape prevalence (2.5%, as in Appendix 1). Finally we <strong>validate</strong> the summary-route band against the model-free per-point bootstrap of <code>nb_exact_ci()</code>, computed from the same model’s held-out predictions. Where raw predictions exist, the bootstrap is the honest sampling band, and agreement with it supports the plausibility band approach.</p>
-<p><strong>Result.</strong> The partition-to-partition spread is substantial and, on the reported metric, stable. Across the seventeen ratios the across-seed PR-AUC standard deviation sits near 3.8 points (pooled default 0.038), with individual swings as large as 12 points between partitions of the <em>same</em> model specification. Crucially it barely tracks the P:A ratio (Figure 1, left), which is what makes a single pooled default defensible: a practitioner using a reported PR-AUC can also use a plausible spread without knowing the design ratio. The ROC-AUC spread behaves oppositely (Figure 1, right), shrinking roughly 9-fold from balanced to rare designs as the hold-out accumulates easy absences and the rank statistic stabilises . Anchoring the band on ROC-AUC demands a ratio-specific spread, while anchoring on the reported PR-AUC does not.</p>
+<p><strong>Situation.</strong> The area of applicability (AOA) is the part of the landscape where a model interpolates rather than extrapolates. It is defined by measuring how dissimilar each location is, in predictor space, from the training data (Meyer &amp; Pebesma 2021). Because that dissimilarity is measured across <em>all</em> of a model’s covariates, the AOA is a property of predictor-space geometry, not of the response. Adding covariates, even uninformative ones, stretches the space the training sample must span, and a fixed, spatially clustered survey then fills proportionally less of it.</p>
+<p><strong>Experiment.</strong> Following the virtual-species convention (Grimmett et al.&nbsp;2021), each replicate is one simulated landscape: twelve spatially autocorrelated predictors and a rare species whose true niche depends on only the first three. Within each replicate we drew a single clustered survey, then fit a GLM using the first <span class="math inline">\(K\)</span> covariates for <span class="math inline">\(K = 2, 3, 4, 6, 8, 10, 12\)</span>. For each model we computed the AOA with <code>CAST::aoa()</code> and recorded the fraction of the landscape inside it. We scored every model two ways: with equal variable weights, and with the dissimilarity weighted by the fitted model’s variable importance. Within a replicate everything but the number of covariates was held fixed, so any change in the AOA is attributable to dimensionality alone. We repeated the whole simulation over ten random landscapes (seeds 1–10) to see how general the effect was.</p>
+<p><strong>Result.</strong> Averaged over the ten replicates, the equal-weight AOA falls from 83% of the landscape at two covariates to 53% at twelve. Importance weighting barely changes this: the AOA still falls from 83% to 54%, and in all 10 of 10 replicates it was smaller at twelve covariates than at two (second figure). Only three covariates define the species, but the nine noise predictors carry enough spurious GLM importance that down-weighting them does not spare the AOA. Weighting softens the contraction by only a few points. Geometrically (first figure) every model’s AOA is anchored on the surveyed core, and the boundary contracts toward it as covariates are added. Low-dimensional models reach far across the landscape; high-dimensional ones retreat to the environments the survey sampled. The decline is steepest over the first few covariates and then flattens, as later predictors add less new space once the easy coverage is spent.</p>
 <div class="cell" data-layout-align="center">
 <div class="cell-output-display">
-<div id="fig-band-calibration" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center">
+<div id="fig-aoa-rings" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center">
 <figure class="quarto-float quarto-float-fig figure">
-<div aria-describedby="fig-band-calibration-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="Appendix5_files/figure-html/fig-band-calibration-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" width="1050">
+<div aria-describedby="fig-aoa-rings-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="Appendix5_files/figure-html/fig-aoa-rings-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" width="1050">
 </div>
-<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-band-calibration-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;1: Across-seed standard deviation of the reported metric within each fixed configuration (resolution x iteration x P:A ratio), one point per ratio, over the replicate seeds. Left: PR-AUC spread is near-constant (~3.8 points) regardless of design ratio, so a single pooled default (dashed) is defensible. Right: ROC-AUC spread collapses as the design grows rarer and the hold-out gains absences — the reason the band is anchored on the reported PR-AUC, not on ROC-AUC.
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-aoa-rings-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;1: Importance-weighted AOA boundaries (dissimilarity index = threshold) for one virtual species and one clustered survey (grey points). Darker rings use more covariates.
 </figcaption>
 </figure>
 </div>
 </div>
 </div>
-<p>Carried onto the decision curve, that metric uncertainty produces a narrow, decision-stable band. For the example model (reported PR-AUC 0.82 at its 3.3% evaluation prevalence, central <span class="math inline">\(\mu = 3.04\)</span>), the <span class="math inline">\(\pm0.038\)</span> PR-AUC spread spans only about 0.2 points of net benefit at the “survey five to find one” threshold, and its lower edge stays above both the survey-all and survey-none references across the entire decision-relevant range (Figure 2). The recommendation — use the model — survives the admission of metric uncertainty. Reassuringly, the summary band brackets the per-point bootstrap of the raw predictions (whose own 80% lower edge sits about 0.1 points below its curve at the same threshold). The cheap reconstruction and the honest resample agree, which is why condition under which the summary route can be trusted when raw predictions are unavailable.</p>
 <div class="cell" data-layout-align="center">
 <div class="cell-output-display">
-<div id="fig-binormal-band" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center">
+<div id="fig-aoa-bars" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center">
 <figure class="quarto-float quarto-float-fig figure">
-<div aria-describedby="fig-binormal-band-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="Appendix5_files/figure-html/fig-binormal-band-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" width="1050">
+<div aria-describedby="fig-aoa-bars-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="Appendix5_files/figure-html/fig-aoa-bars-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" width="1050">
 </div>
-<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-binormal-band-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;2: The example model’s decision curve by the summary route (solid, with the gold plausibility band from propagating the reported PR-AUC +/- the pooled partition spread through the binormal mu), overlaid on the per-point exact curve and its 80% bootstrap lower edge (green, dashed) and on the survey-all reference (orange). The two bands agree and both stay clear of the references through the decision-relevant thresholds, so admitting the metric uncertainty does not change the advice.
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-aoa-bars-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;2: Landscape fraction within the AOA by number of covariates, under equal and importance weighting. Bars are means of ten replicate landscapes; whiskers are ranges.
 </figcaption>
 </figure>
 </div>
 </div>
 </div>
-<p><strong>Conclusion.</strong> A decision curve reconstructed from a single reported PR-AUC should not be drawn as a bare line: the metric that anchors it moves by a few points from one train/test partition to the next, and that movement propagates through <span class="math inline">\(\mu\)</span> into the curve. Because the PR-AUC spread is near-constant across design ratios, a single pooled default, here the partition-to-partition standard deviation of the reported metric, gives a defensible plausibility band without any raw predictions or model object. It is a sensitivity band, not a confidence interval, and it narrows to nothing only if the metric were known exactly; honest practice is to report it. Where the band’s lower edge stays clear of survey-all and survey-none, as for the example model here, the uncertainty is decision-irrelevant and the summary route can stand in for the per-point bootstrap it is shown to match.</p>
+<p><strong>Conclusion.</strong> The AOA is a dimensionality budget: every covariate a model carries is a direction in which the training sample must resemble the landscape, so richer models interpolate over less of it. Weighting the dissimilarity by variable importance does not restore the budget, because weak predictors retain enough spurious importance to keep spending it. This is the geometric counterpart to the skill downgrade of Appendix 4 and the shifting in-AOA prevalence of Appendix 2. Restricting to the AOA is more consequential, not less, for a many-covariate model. Prefer parsimonious covariate sets when a broad area of applicability matters. Always report the AOA alongside the model, because two models of equal apparent skill can apply to very different fractions of the same landscape.</p>
 
 </main>
 <!-- /main column -->

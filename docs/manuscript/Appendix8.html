@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 
-<title>Appendix 8 — Spatial Structure in Model Residuals</title>
+<title>Appendix 8: Priority Ranking of Patches</title>
 <style>
 code{white-space: pre-wrap;}
 span.smallcaps{font-variant: small-caps;}
@@ -77,7 +77,7 @@ window.Quarto = {
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
-<h1 class="title">Appendix 8 — Spatial Structure in Model Residuals</h1>
+<h1 class="title">Appendix 8: Priority Ranking of Patches</h1>
 </div>
 
 
@@ -94,58 +94,62 @@ window.Quarto = {
 </header>
 
 
-<p><strong>Situation.</strong> The decision curves of the main text are pooled over the landscape: net benefit is a sum of true- and false-positive counts, so it is invariant to <em>where</em> a model’s errors fall. Two models with the same confusion matrix at every threshold have identical decision curves even if one scatters its errors at random and the other concentrates them in one drainage. A decision curve therefore cannot, by construction, reveal spatially structured mis-prediction. Here we give a simple diagnostic for it, and apply it to the example model.</p>
-<p><strong>Experiment.</strong> The model predicts the probability of <em>suitable habitat</em>, not occupancy. We scored its prediction surface against the reviewed field points — the genuinely labelled presences and absences, not the pseudo-absence candidates that are model inputs — and took, at each point, the signed difference between the observed occurrence and the predicted suitability (<span class="math inline">\(y - \hat p\)</span>). A positive difference is a site the model <em>under</em>-rates (occupied, low predicted suitability); a negative one is a site it <em>over</em>-rates. We first map these signed differences to see their magnitude and sign directly, then ask whether they are spatially structured by fitting an empirical variogram. If residuals are autocorrelated, the structured part can be interpolated — residual (regression) kriging — into a bias-correction surface and used to re-rank or flag management units; if they are not, there is nothing to interpolate and the exercise stops there.</p>
-<div class="cell" data-layout-align="center">
-<div class="cell-output-display">
-<div id="fig-diff-nw" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center">
-<figure class="quarto-float quarto-float-fig figure">
-<div aria-describedby="fig-diff-nw-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="Appendix8_files/figure-html/fig-diff-nw-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" width="1125">
-</div>
-<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-diff-nw-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;1: North-west survey cluster: signed difference between observed occurrence and predicted suitability at the reviewed field points. Red = under-rated (occupied, low predicted suitability); blue = over-rated; point size scales with magnitude. Most points are pale (small error); large over- and under-predictions are intermixed rather than segregated.
-</figcaption>
-</figure>
-</div>
-</div>
-</div>
-<div class="cell" data-layout-align="center">
-<div class="cell-output-display">
-<div id="fig-diff-south" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center">
-<figure class="quarto-float quarto-float-fig figure">
-<div aria-describedby="fig-diff-south-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="Appendix8_files/figure-html/fig-diff-south-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" width="1125">
-</div>
-<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-diff-south-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;2: Southern survey cluster: signed difference as in the previous figure, cropped to the southern survey area.
-</figcaption>
-</figure>
-</div>
-</div>
-</div>
-<div class="cell" data-layout-align="center">
-<div class="cell-output-display">
-<div id="fig-variogram" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center">
-<figure class="quarto-float quarto-float-fig figure">
-<div aria-describedby="fig-variogram-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="Appendix8_files/figure-html/fig-variogram-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" width="1125">
-</div>
-<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-variogram-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;3: Empirical variogram of the signed residuals (point size scales with the number of pairs per lag). Semivariance sits at the total sample variance (dashed) from the shortest lag onward and does not rise with distance: a pure-nugget field with no spatially structured component at the surveyed scale.
-</figcaption>
-</figure>
-</div>
-</div>
-</div>
-<p><strong>Result.</strong> The errors are small and, at the surveyed scale, spatially unstructured. The typical absolute difference is 0.13 in probability units (mean 0.17), and only 34 of 679 points miss by more than 0.5; over- and under-predictions roughly cancel, consistent with the near-calibrated pooled curve of the main text. The signed-difference maps show large residuals of both signs sitting side by side rather than forming coherent patches. The variogram makes this quantitative: its semivariance equals the total sample variance (0.057) from the shortest lag (0.058 at 79 m) onward and never climbs — a pure-nugget field. There is therefore no structured residual component to interpolate: residual kriging here would return the global mean everywhere and correct nothing.</p>
-<p>We recommend the diagnostic regardless, because the finding is model- and data-specific. Where a model’s residuals <em>are</em> autocorrelated, the signed-difference map and variogram will show it, and residual (regression) kriging can turn that structure into a bias-correction surface or a per-unit flag — a way to recover spatial mis-prediction that a decision curve cannot see. We simply did not find such structure in this dataset, which is unsurprising: the full occurrence set for this taxon is difficult to predict, and the residuals here behave as spatial noise.</p>
-<p>Two caveats bound the result. The predictions are read from the surface the model was trained on, so these are <strong>in-sample</strong> residuals and understate the true error; the proper comparison uses the held-out test partition from the train/test split, to be substituted when that file is recovered (see note below). And the field sample is confined to two small survey clusters, so this speaks only to within-cluster scales below about 2 km, not to broad-scale bias or to unsurveyed country — the same coverage limit that defines the area of applicability (Appendix 2).</p>
-<!-- TODO (RCB): swap the in-sample predictions for the held-out TEST partition from the
-     train/test split (on disk on the other machine). Re-run residuals-compute against those
-     points; everything downstream (diff maps, variogram, the pure-nugget conclusion) recomputes.
-     If the hold-out residuals DO show structure, add the residual-kriging correction + a
-     bootstrap ensemble for uncertainty on any patch-level re-tag. -->
+<p>Each term is rescaled to <span class="math inline">\([0,1]\)</span> and oriented so <strong>higher = higher survey priority</strong>; the index is their (optionally weighted) sum. <span class="math inline">\(\widetilde{\,\cdot\,}\)</span> denotes a min–max rescale.</p>
+<p><span class="math display">\[\text{Rank}(x) = P + D_g + D_r + S + A + C\]</span></p>
+<section id="model-suitability" class="level3">
+<h3 class="anchored" data-anchor-id="model-suitability">Model suitability</h3>
+<p>Models how likely a patch is to be real habitat, from the SDM itself.</p>
+<p><strong>P — predicted suitability.</strong> The patch’s mean modelled suitability (<code>prob_mean</code>), rescaled.</p>
+<blockquote class="blockquote">
+<p><em>More suitable patches are more likely to hold the taxon.</em></p>
+</blockquote>
+<p><span class="math display">\[P(x) = \widetilde{\,\mathrm{prob\_mean}(x)\,}\]</span></p>
+</section>
+<section id="dispersal" class="level3">
+<h3 class="anchored" data-anchor-id="dispersal">Dispersal</h3>
+<p>Models the likelihood of propagules to reach a patch of suitable habitat.</p>
+<p><strong>Dg — geographic distance.</strong> Geographic distance from a known population <span class="math inline">\(\{o_k\}\)</span>.</p>
+<blockquote class="blockquote">
+<p><em>Patches with shorter distances are more likely to be occupied.</em></p>
+</blockquote>
+<p><span class="math display">\[D_g(x) = 1 - \widetilde{\min_k \lVert x - o_k \rVert}\]</span></p>
+<p><strong>Dr — resistance distance.</strong> Resistance distance from a known population <span class="math inline">\(R\)</span>.</p>
+<blockquote class="blockquote">
+<p><em>Patches with lower values, and less geographic distance, are more likely to be occupied.</em></p>
+</blockquote>
+<p><span class="math display">\[D_r(x) = 1 - \widetilde{\min_k \; \mathrm{cost}_R(x, o_k)}\]</span></p>
+</section>
+<section id="historic-survey-effort" class="level3">
+<h3 class="anchored" data-anchor-id="historic-survey-effort">Historic survey effort</h3>
+<p>Models patches with higher survey efforts are more likely to not have an undocumented presence.</p>
+<p><strong>S — survey intensity (bias surface).</strong> Well-surveyed ground is <em>less</em> likely to still hide an undocumented population. A continuous Gaussian field of target-group records.</p>
+<blockquote class="blockquote">
+<p><em>Well-surveyed patches are less likely to have an undocumented population.</em></p>
+</blockquote>
+<p><span class="math display">\[S(x)=\sum_j w_j \sum_{i\in j}\exp\!\left(-\frac{\lVert x-p_{ij}\rVert^2}{2\sigma^2}\right)\]</span></p>
+<ul>
+<li><strong>Additive</strong> over species <span class="math inline">\(j\)</span> (one pass, no per-species surfaces).</li>
+<li><strong>Weight</strong> <span class="math inline">\(w_j=(\varphi_j/n_j)^{\text{damp}}\)</span>: inverse frequency, <span class="math inline">\(\varphi_j\)</span> = share of the species’ p95 box inside the domain. Since <span class="math inline">\(\varphi\le1\le n\)</span>, <span class="math inline">\(w\in(0,1]\)</span> — no cap.</li>
+<li>Floor species at <span class="math inline">\(n_j \ge 5\)</span>; plots (FIA/AIM/VegBank) collapse to one point at <span class="math inline">\(w=1\)</span>. <span class="math inline">\(\sigma=100\)</span> m, kernel cut at <span class="math inline">\(4\sigma\)</span>.</li>
+<li>Into the index as <strong>sparsity</strong> <span class="math inline">\(1-\tilde S\)</span> (rescaled by the 0.95 quantile, not the max).</li>
+</ul>
+</section>
+<section id="operational" class="level3">
+<h3 class="anchored" data-anchor-id="operational">Operational</h3>
+<p>Models which suitable patches are most accessible for survey work.</p>
+<p><strong>A — accessibility.</strong> Travel time to patch from an origin (e.g.&nbsp;field office) over a road, trail, and eventually raster surface (off-trail) graph. Off-trail speed is Tobler speed <span class="math inline">\(v = 6\,e^{-3.5\,|s+0.05|}\)</span> (times an off-trail penalty).</p>
+<blockquote class="blockquote">
+<p><em>How accessible is each patch.</em></p>
+</blockquote>
+<p><span class="math display">\[A(x) = 1 - \tilde t(x), \qquad t(x) = \min_{\text{origin}}\big[\, t_{\text{road}} + t_{\text{trail}} + t_{\text{hop}} \,\big]\]</span></p>
+<p><strong>C — complementarity.</strong> An isolation penalty, scored by <em>area</em> to be resilient to small patch fragments. Walk outward over the network, cheapest patch to visit first, accumulating neighbouring patch acreage <span class="math inline">\(a_j\)</span> until a day’s worth of survey work (default) <span class="math inline">\(A^{*}\!\approx 50\)</span> ac is gathered.</p>
+<blockquote class="blockquote">
+<p><em>How many other patches would be visited on the same trip.</em></p>
+</blockquote>
+<p><span class="math display">\[C(x) = 1 - \tilde r(x), \qquad r(x) = \min\Big\{\, d : \textstyle\sum_{\,\mathrm{cost}\le d} a_j \ge A^{*} \,\Big\}\]</span></p>
+<hr>
+<p>Implemented in <code>lsed</code>: <code>survey_surface()</code> (S); <code>geo_distance()</code>, <code>build_resistance()</code> + <code>cost_distance()</code> (Dg, Dr); <code>accessibility()</code>, <code>complementarity()</code> (A, C).</p>
+</section>
 
 </main>
 <!-- /main column -->

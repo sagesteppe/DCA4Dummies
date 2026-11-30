@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 
-<title>Appendix 2 — Correcting for the Models Area of Applicability</title>
+<title>Appendix 2: Decision Curves are Robust Against mis-Estimations of Landscape Prevalence</title>
 <style>
 code{white-space: pre-wrap;}
 span.smallcaps{font-variant: small-caps;}
@@ -34,6 +34,35 @@ ul.task-list li input[type="checkbox"] {
 <link href="Appendix2_files/libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
 <link href="Appendix2_files/libs/bootstrap/bootstrap-7378cd731137d12be44de6bbe0799380.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN") {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
 
 <link rel="stylesheet" href="../styles.css">
 </head>
@@ -42,13 +71,19 @@ ul.task-list li input[type="checkbox"] {
 
 <div id="quarto-content" class="page-columns page-rows-contents page-layout-article">
 <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
-  
-<div class="quarto-alternate-formats"><h2>Other Formats</h2><ul><li><a href="Appendix2.pdf"><i class="bi bi-file-pdf"></i>PDF</a></li></ul></div></div>
+  <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul class="collapse">
+  <li><a href="#a-fixed-fraction-view-a-central-estimate-that-is-off-by-a-set-amount" id="toc-a-fixed-fraction-view-a-central-estimate-that-is-off-by-a-set-amount" class="nav-link active" data-scroll-target="#a-fixed-fraction-view-a-central-estimate-that-is-off-by-a-set-amount">A fixed-fraction view: a central estimate that is off by a set amount</a></li>
+  </ul>
+<div class="quarto-alternate-formats"><h2>Other Formats</h2><ul><li><a href="Appendix2.pdf"><i class="bi bi-file-pdf"></i>PDF</a></li></ul></div></nav>
+</div>
 <main class="content" id="quarto-document-content">
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
-<h1 class="title">Appendix 2 — Correcting for the Models Area of Applicability</h1>
+<h1 class="title">Appendix 2: Decision Curves are Robust Against mis-Estimations of Landscape Prevalence</h1>
 </div>
 
 
@@ -65,29 +100,44 @@ ul.task-list li input[type="checkbox"] {
 </header>
 
 
-<p><strong>Situation.</strong> A reported PR-AUC or ROC-AUC summarises a model over its whole test set. However, the ease of far-away absences of pseudo-absences is likely to increase these reported metrics in the areas of landscape most difficult to distinguish suitable habitat in. How does restricting the analysis to the area of applicability affect PR-AUC and ROC-AUC scores?</p>
-<p><strong>Experiment.</strong> We computed the Area of Applicability from the <strong>training presences only</strong> (pseudo-absences conflate the dissimilarity index) and labelled every hold-out point interpolation (<code>DI ≤ DI_thresh</code>) or extrapolation (<code>DI &gt; DI_thresh</code>). This split is nearly collinear with the outcome: presences and a few hard absences fall in-domain, while the great majority of absences, environmentally distant from any occurrence, fall out-of-domain. We then scored each model two ways: <em>naive</em>, on the full hold-out, and <em>AOA-honest</em>, on the in-domain points only, reweighting both to the same prevalence so the only difference is which absences are considered. Performance was compared with ROC-AUC (prevalence-invariant) across all 128 SDM models.</p>
-<!-- Shared AOA-downgrade analysis, owned by Analyses.qmd and {{< include >}}'d into Appendix2.qmd
-     so the figure and its ROC-drop statistics live in one place. The including document's setup
-     chunk must already define HERE and load the fn_*.R helpers, data.table and ggplot2. It leaves
-     behind `p_aoa` (the plot) and `n_models` / `pct_drop` / `med_full` / `med_in` (the stats). -->
-<p><strong>Result.</strong> Restricting to the in-domain region, where the model must separate presences from absences that <em>resemble</em> occupied habitat, lowers measured skill in <strong>100% of 128 models</strong> (median ROC-AUC 0.96 -&gt; 0.76). The headline number is inflated by free credit for trivially rejecting the easy, far-from-suitable extrapolation absences. In decision terms the effect is stark: the naive curve looks uniformly excellent, while the honest curve loses all value beyond a threshold of ~10%.</p>
+<p><strong>Situation.</strong> Every decision curve is anchored to an estimate of the phenomenon’s landscape prevalence <span class="math inline">\(\pi\)</span>. However, this true prevalence is unknown. Hence, the user-chosen prevalence might affect the estimated net benefit from the DCA curve. Further, the true prevalence is expected to be higher within the AOA than across the entire domain. Here we estimate the effect the accuracy of the prevalence estimate has on DCA curves, both across the whole domain and within the AOA.</p>
+<p><strong>Experiment.</strong> Using the per-point method, we recomputed the decision curve for the example model across a feasible prevalence range in each context: 1–5% across the whole domain and 2–10% within the AOA. For each context we swept <span class="math inline">\(\pi\)</span> and recorded, at each threshold, the net-benefit envelopes of the SDM and of the survey-all reference. The width of each envelope is the sensitivity of the curve to the prevalence assumption. Whether that envelope stays above both references determines whether the <em>decision</em> is sensitive to it.</p>
+<p><strong>Result.</strong> The two contexts differ in their sensitivity to prevalence uncertainty. Across the whole domain the SDM envelope is narrow and stays above both references throughout the decision-relevant range. At the “survey five to find one” threshold it spans only about 3.6 percentage points of net benefit and never reaches the survey-none line. The <em>decision</em> is robust: anywhere in the 1–5% range the model is worth using.</p>
+<p>Within the AOA the same sweep produces a wider envelope.</p>
 <div class="cell" data-layout-align="center">
 <div class="cell-output-display">
-<div id="fig-aoa-inflation" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center">
+<div id="fig-prevalence-sensitivity" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center">
 <figure class="quarto-float quarto-float-fig figure">
-<div aria-describedby="fig-aoa-inflation-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="Appendix2_files/figure-html/fig-aoa-inflation-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" width="1050">
+<div aria-describedby="fig-prevalence-sensitivity-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="Appendix2_files/figure-html/fig-prevalence-sensitivity-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" width="1050">
 </div>
-<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-aoa-inflation-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;1: Naive vs AOA-honest decision curve for the example model, both at 5% prevalence. The two agree only at the broadest thresholds; the gap is the inflation contributed by easy absences, and the in-domain curve drops below “survey none” well before the “survey five to find one” tolerance.
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-prevalence-sensitivity-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;1: Net-benefit envelopes for one model across the feasible prevalence range, for the whole domain and the AOA. The treat-all envelope is shown for reference.
 </figcaption>
 </figure>
 </div>
 </div>
 </div>
-<p><strong>Isolating it from ground truth.</strong> This downgrade uses only the hold-out predictions and the presences-only dissimilarity index, hence an <em>a priori</em>, quantified penalty. Further it is orthogonal to the prevalence correction of Appendix 1 (that sets the baseline; this measures discrimination among the hard cases). What it cannot reach is the <em>other</em> edge: the hold-out contains almost no points in genuinely novel, high-suitability environments, so it cannot characterise dangerous extrapolation. As expected, models perform poorly when extrapolating beyond their training space, but quantifying <em>that</em> collapse is an a posteriori, ground-truth question, not something the hold-out can answer.</p>
-<p><strong>Conclusion.</strong> Report model skill restricted to the area of applicability; the headline, whole-test number overstates decision-relevant performance, and the overstatement is computable before any field work.</p>
+<section id="a-fixed-fraction-view-a-central-estimate-that-is-off-by-a-set-amount" class="level2">
+<h2 class="anchored" data-anchor-id="a-fixed-fraction-view-a-central-estimate-that-is-off-by-a-set-amount">A fixed-fraction view: a central estimate that is off by a set amount</h2>
+<p>The band above shows what happens across the feasible prevalence range. A manager usually has a reasonable estimate of prevalence but worries about the effect of error: <em>my estimate is probably in the right neighbourhood, but it could be off by a quarter, a half, three-quarters.</em> A manager who records 3% in the AOA when the truth is 6% has not used an implausible value, just one that is 50% low. We fix a central true prevalence in each context (3% whole domain, 6% within AOA) and redraw the curve as the estimate departs from it by ±25%, ±50% and ±75%.</p>
+<p>The per-point decision at a threshold does not depend on prevalence, so misspecifying it does not change <em>which</em> sites you survey; it only distorts the expected net benefit. The distortion is small at low prevalence and larger at high prevalence: across the whole domain even a 75%-low estimate keeps the curve above survey-none throughout, so the model stays clearly worthwhile. Within the AOA the break-even threshold, where the drawn curve meets survey-none, moves from about 8% at the true 6% to roughly 4% if the estimate is 50% low and 12% if it is 50% high. A modest error therefore shifts the range of useful thresholds substantially.</p>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div id="fig-prevalence-misspecification" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-prevalence-misspecification-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="Appendix2_files/figure-html/fig-prevalence-misspecification-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" width="1050">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-prevalence-misspecification-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;2: Decision curves for one model with the true prevalence (3% whole domain, 6% within AOA) misspecified by a fixed fraction. The heavy line is the true prevalence; warmer curves overestimate it and cooler curves underestimate it. The dashed line is treat-all at the true prevalence.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p><strong>Conclusion.</strong> To refine prevalence estimates, spatially buffer occurrence points and calculate the area of the AOA. Where the curve stays clear of the survey-all and survey-none references, as across the whole domain here, both a wide feasible range and a sizeable error in a central estimate leave the recommendation intact. Within the AOA, where net benefit scales steeply with prevalence, the same uncertainty moves the break-even threshold enough to change the advice. Use spatial buffering and judgement to refine estimates. In every case the prevalence estimate changes only the net benefit you <em>expect</em>.</p>
+</section>
 
 </main>
 <!-- /main column -->
