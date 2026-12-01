@@ -1,5 +1,5 @@
 ---
-title: "Appendix 6: Reducing Spatial Bias in Predicted Surfaces"
+title: "Appendix 6: Kriging Model Residuals Can Reduce Spatial Bias in Predicted Surfaces"
 format:
   html: default
   pdf:

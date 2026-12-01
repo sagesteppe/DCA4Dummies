@@ -1,5 +1,5 @@
 ---
-title: "Appendix 5: Areas of Applicability Shrink as Function of the Number of Covariates in a Model"
+title: "Appendix 5: Areas of Applicability Shrink as a Function of the Number of Covariates in a Model"
 format:
   html: default
   pdf:

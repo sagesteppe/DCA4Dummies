@@ -82,7 +82,7 @@ We extend the logic from the population to the landscape.
 
 # Conceptual Background 
 
-```{r conceptual-dca, fig.cap = "The anatomy of a decision curve. Net benefit (y) is plotted against the threshold probability $p_t$ (x) for three strategies: *treat none*, *treat all*, and a *model* that ranks sites by predicted suitability. The dotted line marks the 1:10 threshold ($p_t$ = 0.10), and the shaded region is the net benefit the model gains over the better of the two references. The model is useful wherever its curve sits above both references. Illustrative data.", fig.width = 8, fig.height = 5}
+```{r conceptual-dca, fig.cap = "The anatomy of a decision curve. Net benefit (y) is plotted against the threshold probability $p_t$ (x) for three strategies: *treat none*, *treat all*, and a *model* that ranks sites by predicted suitability. The dotted line marks the 1:10 threshold ($p_t$ = 0.10), and the shaded region is the model's net benefit over the better of the two references. Illustrative data."}
 library(dcurves); library(dplyr); library(ggplot2)
 
 set.seed(1)
@@ -219,7 +219,7 @@ Hence PR-AUC, after correction to landscape prevalence,...
 
 ## From Patients through Pixels to Patches 
 
-DCA's original usage relates to the population of patients a clinical doctor serves [@vickers2019simple]. 
+In clinical settings, a DCA is applied to the population of patients a doctor serves [@vickers2019simple].
 Each doctor is likely to hold beliefs on how often, and under what conditions, a certain treatment (especially an invasive procedure such as a biopsy for a disease) should be performed.
 Notably, a DCA requires discrete entities (e.g. patients) to which both the doctor's beliefs on treatment and a model pertain. 
 
@@ -325,9 +325,7 @@ $$O = \frac{\pi}{1-\pi} \qquad \left(\text{e.g. } \pi = 0.025 \Rightarrow O \app
 
 where $r$ is recall, $\text{FPR}(r)$ is the false positive rate at that recall, and $O$ is the prevalence odds, i.e. the odds that a point drawn at random is occupied, set by the target landscape prevalence $\pi$.
 Because recall and $\text{FPR}(r)$ are properties of the model's ROC and do not change with prevalence, the transform acts on precision alone: only the prevalence odds $O$ moves.
-
-Because PR-AUC is relative to the prevalence of the taxon across the landscape, values for rare species might be quite low. 
-For example, if a species has a prevalence of 2.5%, a model with a PR-AUC of 0.25 is 10 times as likely to detect it as chance alone.
+Since PR-AUC is relative to the prevalence of the taxon across the landscape, values for rare species might be quite low. 
 
 #### Using Per-point Predictions 
 The summary approach uses a binormal ROC, which assumes the model's scores for occupied and empty sites both follow Gaussian distributions.
@@ -410,7 +408,7 @@ The first issue is *calibration bias*, in which a model systematically over- or 
 This bias can be accommodated directly in a DCA, because the threshold probability $p_t$ and the predicted probability share a scale.
 Rescaling predictions moves every evaluation point across thresholds and shifts the curve.
 
-Calibration is a property of the AOA, not of the whole landscape.
+Calibration is a property of the AOA rather than of the whole landscape.
 The direction of the effect matters for interpretation: overprediction erodes net benefit most at high thresholds, underprediction most at low thresholds [@vancalster2015calibration].
 Calibration bias is separate from the summary-versus-per-point discrepancy of Appendix 1, which the calibration intercept does not drive. Here, calibration shifts the level of the curve itself rather than the gap between the summary and per-point routes.
 
@@ -422,14 +420,14 @@ However, a correction using kriging regression, with bootstrap replicates, on th
 
 ### Patch Formulation 
 
-Thus far, one critical component of DCA has been unaddressed. 
+One critical component of DCA remains unaddressed.  
 A DCA is used in the context of individual patients, i.e. discrete entities. 
-Thus far we have shown the utility of the models in reference to the landscape, but not for individual decisions. 
-The rationale above assumes a continuous landscape, however survey work and decisions are unlikely to be across the entire surface. 
-And further modifications to the DCA framework must be made to accomodate the structure of a landscape. 
-Indeed, while landscapes are modelled at the pixel level, management decisions are made at the level of: grazing allotment, timber stand, stream reach, or other unit, themselves often times defined by watersheeds. 
+Thus far, we have shown the utility of the models with reference to the landscape, but not for individual decisions. 
+The rationale above assumes a continuous landscape; however, survey work and decisions are unlikely to span the entire surface. 
+Further modifications to the DCA framework must be made to accommodate the structure of a landscape.
+Indeed, while landscapes are modelled at the pixel level, management decisions are made at the level of the grazing allotment, timber stand, stream reach, or other unit, themselves often defined by watersheds.
 
-Here we show the benefit of using an SDM to visit discrete units of it's prediction. 
+Here we show the benefit of using an SDM to visit discrete units of its prediction.
 
 ```{r patch delineation watershed}
 # The marker-controlled watershed patch delineation is run in Analyses.qmd (it is
@@ -458,29 +456,29 @@ Scoring each patch against ground-truth presences, and confirming stability of
 the patch-level DCA across a reasonable `delta` range, follow once real threshold
 and ground-truth values are joined in.
 
-### Combining Expert Opinions and the model
+### Combining Expert Opinions and the Model
 
-A DCA defines, for a user, reasonable expectations when applying a model to a particular decision. 
-However, it provides marginal strategy for implementation of the procedure itself. 
-To assist practicioners in dealing with the volume of patches, here we define a simple ranking metric. 
+A DCA defines, for a manager, reasonable expectations when applying a model to a particular decision.
+However, it provides little guidance on implementing the procedure itself. 
+To assist managers in dealing with the volume of patches, we define a simple ranking metric.
 
 $$\text{Rank}(x) = P + D_g + D_r + S + A + C$$
 
-where $P$ is the mean predicted probability of suitability for each patch $D$ are distance terms, $D_g$ Geographic distance from a known population,  $D_r$ Resistance distance from a known population. 
-$S$ is historic survey intensity, areas with high intensity are unlikely to have undocumented populations. 
-The final terms are operational, $A$ is accessibility to the patch and $C$ is the complementarity of the patch, i.e. how many more patches can be surveyed alongside it. 
-Each metric can take a varying weight term ($w$) to determine it's weighting in the ranking metrics.
-The formulations of each component are detailed in Appendix 8. 
+where $P$ is the mean predicted probability of suitability for each patch; $D$ are distance terms, with $D_g$ the geographic distance from a known population and $D_r$ the resistance distance from a known population. 
+$S$ is historical survey intensity; areas with high intensity are unlikely to have undocumented populations.
+The final terms are operational: $A$ is accessibility to the patch and $C$ is the complementarity of the patch, i.e. how many more patches can be surveyed alongside it.
+Each term can take a weight ($w$) to determine its influence on the ranking metric.
+The formulations of each term are detailed in Appendix 8.
 
-While we are of the opinion that expert opinion is the only suitable source for determining how distribute resources, e.g. field crews, to locations, this evidence-backed heuristic allows an efficient formal documentation and weighing of many considerations. 
-Minimising the time a decision maker requires to evaluate, and document, how they partition their resources. 
+While we consider expert opinion the only suitable source for determining how to distribute resources (e.g. field crews) to locations, this evidence-backed heuristic allows efficient, formal documentation and weighing of many considerations.
+This minimises the time a manager requires to evaluate and document how they partition their resources.
 
-# Using DCA in your decisions
+# Using DCA in Management Decisions
 
-To facilitate the uptake of our suggestions, we have prepared the package lsed (pronouced l-sed) developed natively in [R](https://github.com/sagesteppe/lsed) and ported to [Python](https://github.com/sagesteppe/lsed-py). 
-Our software builds on packages named dcurves in both programming langauges, and are available at: GITHUB MAIN LANDING PAGE [@sjoberg2025dcurves; @porwal_dcurves_2025]. 
-For users interested in using DCA using only summary PR-AUC values an interactive online calculator is available at GITHUB HERE.  
-We also have a developed a communication template, to convey the methods of our approach, and communicate your findings at GITHUB HERE. 
+To facilitate the uptake of our suggestions, we have prepared the package lsed (pronounced l-sed), developed natively in [R](https://github.com/sagesteppe/lsed) and ported to [Python](https://github.com/sagesteppe/lsed-py).
+Our software builds on the dcurves packages in both programming languages [@sjoberg2025dcurves; @porwal_dcurves_2025] and is available [here/](https://sagesteppe.github.io/lsed/). 
+For managers interested in applying DCA with only summary PR-AUC values, an interactive online calculator is available at [here](https://sagesteppe.github.io/DCA4Dummies/).
+We have also developed a communication template to convey the methods of our approach and to communicate findings, available at GITHUB HERE.
 
 # Conclusion << 200 words >>
 
@@ -489,11 +487,11 @@ We also have a developed a communication template, to convey the methods of our 
 
 # Biosketches << 150 words max >>
 
-J.B.F. is the Director of Conservation at the Chicago Botanic Garden, member of the ~Illinois Endangered Species Counsel~ for XX years, and CPC/other ~office person~. 
-The last ~ XX~ years of his career have focused on the conservation of rare plants ~ 1 2 3 4 5 words ~ and restoration. 
+J.B.F. is the Director of Conservation at the Chicago Botanic Garden, has been a member of the ~Illinois Endangered Species Council~ for XX years, and is CPC/other ~office person~.
+The last ~ XX~ years of his career have focused on the conservation of rare plants ~ 1 2 3 4 5 words ~ and on restoration. 
 S.T. is a professor of ~insert preferred landscape ecologist flavour~ at the University of California San Diego. 
-Her research focuses on enhancing urban wildland corridors and wetlands using decisions informed by remote sensing.
-R.C.B. worked as a field botanist and research ecologist for a variety of US federal and state land management agencies, and NGOs for a decade. 
+Her research focuses on enhancing urban wildland corridors and wetlands through decisions informed by remote sensing.
+R.C.B. worked for a decade as a field botanist and research ecologist for a variety of US federal and state land management agencies and NGOs.
 He currently works as a geospatial data scientist and consultant in the private sector. 
 
 ### Funding
@@ -506,20 +504,20 @@ The authors declare no conflicts of interest.
 
 ### Data Availability Statement
 
-All analysis code, and occurrence data for this manuscript are available on GitHub at [REPO URL]. 
+All analysis code and occurrence data for this manuscript are available on GitHub at [REPO URL].
 The individual model objects used in this manuscript are available on Zenodo at [URL].
-Data from the referred manuscript are available at [], and []. 
+Data from the referenced manuscript are available at [] and [].
 
 ### Appendices
 
-1) DCA Curves Corrected for landscape prevalence from Evaluation Data and Reported Scalars give Comparable Results
-2) Decision Curves are Robust Against mis-Estimations of Landscape Prevalence
-3) Calculating a Default Plausibility Band for Repeated SDM's
-4) Correcting DCA Curves to the Models Area of Applicability
-5) Areas of Applicability Shrink as Function of the Number of Covariates in a Model
-6) Reducing Spatial Bias in Predicted Surfaces
-7) Prominence is a Heuristic for Patch Delineation, not an Optimizable Parameter
-8) Priority Ranking of Patches
+1) Summary and Per-point DCA Curves Corrected to Landscape Prevalence Give Comparable Results
+2) Decision Curves Are Robust to Moderate Misestimation of Landscape Prevalence
+3) A Default PR-AUC Plausibility Band Can Be Estimated from Repeated SDMs
+4) Restricting DCA Curves to the Model's Area of Applicability Lowers Apparent Skill but Leaves Net Benefit Positive
+5) Areas of Applicability Shrink as a Function of the Number of Covariates in a Model
+6) Kriging Model Residuals Can Reduce Spatial Bias in Predicted Surfaces
+7) Prominence Is a Heuristic for Patch Delineation, Not an Optimisable Parameter
+8) Patches Can Be Prioritised with a Simple Additive Ranking Metric
 
 ## target journals
 

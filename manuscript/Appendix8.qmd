@@ -1,5 +1,5 @@
 ---
-title: "Appendix 8: Priority Ranking of Patches"
+title: "Appendix 8: Patches Can Be Prioritised with a Simple Additive Ranking Metric"
 format:
   html: default
   pdf:

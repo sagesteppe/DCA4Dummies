@@ -1,5 +1,5 @@
 ---
-title: "Appendix 3: Calculating a Default Plausibility Band for DCAs from a Reported Scalar"
+title: "Appendix 3: A Default PR-AUC Plausibility Band Can Be Estimated from Repeated SDMs"
 format:
   html: default
   pdf:

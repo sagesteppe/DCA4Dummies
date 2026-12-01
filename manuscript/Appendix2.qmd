@@ -1,5 +1,5 @@
 ---
-title: "Appendix 2: Decision Curves are Robust Against mis-Estimations of Landscape Prevalence"
+title: "Appendix 2: Decision Curves Are Robust to Moderate Misestimation of Landscape Prevalence"
 format:
   html: default
   pdf:

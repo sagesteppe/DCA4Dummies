@@ -1,5 +1,5 @@
 ---
-title: "Appendix 1: DCA Curves Corrected for landscape prevalence from Evaluation Data and Reported Scalars give Comparable Results"
+title: "Appendix 1: Summary and Per-point DCA Curves Corrected to Landscape Prevalence Give Comparable Results"
 format:
   html: default
   pdf:

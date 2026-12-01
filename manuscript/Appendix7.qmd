@@ -1,5 +1,5 @@
 ---
-title: "Appendix 7: Prominence is a Heuristic for Patch Delineation, not an Optimizable Parameter"
+title: "Appendix 7: Prominence Is a Heuristic for Patch Delineation, Not an Optimisable Parameter"
 format:
   html: default
   pdf:
