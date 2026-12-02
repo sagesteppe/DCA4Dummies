@@ -1,5 +1,5 @@
 ---
-title: "Appendix 8: Patches Can Be Prioritised with a Simple Additive Ranking Metric"
+title: "Appendix 8: Units Can Be Prioritised with a Simple Additive Ranking Metric"
 format:
   html: default
   pdf:
@@ -18,43 +18,43 @@ format:
       - \postdate{}
 ---
 
-Each term is rescaled to $[0,1]$ and oriented so **higher = higher survey priority**; the index is their (optionally weighted) sum. $\widetilde{\,\cdot\,}$ denotes a min–max rescale.
+Each term is rescaled to $[0,1]$ and oriented so **higher = higher survey priority**; the index is their weighted mean over the terms present for a unit (optional weights $w_k$, default 1), which orders units as the weighted sum does when all terms are present. $\widetilde{\,\cdot\,}$ denotes a min–max rescale.
 
-$$\text{Rank}(x) = P + D_g + D_r + S + A + C$$
+$$\text{Rank}(x) = \frac{\sum_{k} w_k\, T_k(x)}{\sum_{k} w_k}, \qquad T_k \in \{P,\, D_g,\, D_r,\, S,\, A,\, C\}$$
 
 ### Model suitability
 
-Models how likely a patch is to be real habitat, from the SDM itself.
+Models how likely a unit is to be real habitat, from the SDM itself.
 
-**P — predicted suitability.** The patch's mean modelled suitability (`prob_mean`), rescaled.
+**P — predicted suitability.** The unit's mean modelled suitability (`prob_mean`), rescaled.
 
-> *More suitable patches are more likely to hold the taxon.*
+> *More suitable units are more likely to hold the taxon.*
 
 $$P(x) = \widetilde{\,\mathrm{prob\_mean}(x)\,}$$
 
 ### Dispersal
 
-Models the likelihood of propagules to reach a patch of suitable habitat. 
+Models the likelihood of propagules to reach a unit of suitable habitat. 
 
 **Dg — geographic distance.** Geographic distance from a known population $\{o_k\}$.
 
-> *Patches with shorter distances are more likely to be occupied.*
+> *Units with shorter distances are more likely to be occupied.*
 
 $$D_g(x) = 1 - \widetilde{\min_k \lVert x - o_k \rVert}$$
 
 **Dr — resistance distance.** Resistance distance from a known population $R$.
 
-> *Patches with lower values, and less geographic distance, are more likely to be occupied.*
+> *Units with lower values, and less geographic distance, are more likely to be occupied.*
 
 $$D_r(x) = 1 - \widetilde{\min_k \; \mathrm{cost}_R(x, o_k)}$$
 
 ### Historic survey effort
 
-Models patches with higher survey efforts are more likely to not have an undocumented presence.
+Models units with higher survey efforts are more likely to not have an undocumented presence.
 
 **S — survey intensity (bias surface).** Well-surveyed ground is *less* likely to still hide an undocumented population. A continuous Gaussian field of target-group records. 
 
-> *Well-surveyed patches are less likely to have an undocumented population.*
+> *Well-surveyed units are less likely to have an undocumented population.*
 
 $$S(x)=\sum_j w_j \sum_{i\in j}\exp\!\left(-\frac{\lVert x-p_{ij}\rVert^2}{2\sigma^2}\right)$$
 
@@ -65,19 +65,19 @@ $$S(x)=\sum_j w_j \sum_{i\in j}\exp\!\left(-\frac{\lVert x-p_{ij}\rVert^2}{2\sig
 
 ### Operational
 
-Models which suitable patches are most accessible for survey work. 
+Models which suitable units are most accessible for survey work. 
 
-**A — accessibility.** Travel time to patch from an origin (e.g. field office) over a road, trail, and eventually raster surface (off-trail) graph. 
+**A — accessibility.** Travel time to the unit from an origin (e.g. field office) over a road, trail, and eventually raster surface (off-trail) graph. 
 Off-trail speed is Tobler speed $v = 6\,e^{-3.5\,|s+0.05|}$ (times an off-trail penalty). 
 
-> *How accessible is each patch.*
+> *How accessible is each unit.*
 
 $$A(x) = 1 - \tilde t(x), \qquad t(x) = \min_{\text{origin}}\big[\, t_{\text{road}} + t_{\text{trail}} + t_{\text{hop}} \,\big]$$
 
-**C — complementarity.** An isolation penalty, scored by *area* to be resilient to small patch fragments. 
-Walk outward over the network, cheapest patch to visit first, accumulating neighbouring patch acreage $a_j$ until a day's worth of survey work (default) $A^{*}\!\approx 50$ ac is gathered. 
+**C — complementarity.** An isolation penalty, scored by *area* to be resilient to small fragments. 
+Walk outward over the network, cheapest unit to visit first, accumulating neighbouring unit acreage $a_j$ until a day's worth of survey work (default) $A^{*}\!\approx 50$ ac is gathered. 
 
-> *How many other patches would be visited on the same trip.*
+> *How many other units would be visited on the same trip.*
 
 $$C(x) = 1 - \tilde r(x), \qquad r(x) = \min\Big\{\, d : \textstyle\sum_{\,\mathrm{cost}\le d} a_j \ge A^{*} \,\Big\}$$
 

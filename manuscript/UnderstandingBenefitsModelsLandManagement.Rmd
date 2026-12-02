@@ -69,11 +69,11 @@ library(terra)
 
 # Introduction 
 
-Many ecological models with land management applications are now being developed. 
-However, the ability of managers to use models in decision making is limited by the resources (i.e. capital) they can allot to actions [@taddeo2026species]. 
-Accordingly, a manager weighing how to allocate resources among different decisions may be swayed towards actions with higher chances of success.
-However, the benefit of applying models in decision making can be difficult to estimate *a priori*, and a mismatch between the expectations of a model and its results observed on the ground can lead to managers being discouraged from continuing to use models generated for particular applications. 
-Hence models should accurately convey their expected utility, rather than focusing on their novelty in solving a particular problem, a key trait required for their publication in most journals.  
+Ecological models with land management applications are often developed within research projects [@schuwirth2019make].
+However, such models are rarely used in practice [@schuwirth2019make], and the ability of managers to use models in decision making is limited by the resources (i.e. capital) they can allot to actions [@taddeo2026species]. 
+Accordingly, a manager weighing how to allocate resources among different decisions may be swayed towards actions with higher chances of success [@joseph2009optimal].
+However, the benefit of applying models in decision making can be difficult to estimate *a priori*, and a mismatch between the expectations of a model and its results observed on the ground can lead to managers being discouraged from continuing to use models generated for particular applications [@schuwirth2019make; @leeyaw2022biology].
+Hence models should accurately convey their expected utility [@schuwirth2019make], rather than focusing on their novelty in solving a particular problem, a key trait required for their publication in most journals.  
 
 Here, we show that a framework used in clinical settings for decision making can help identify the conditions under which a model is helpful, and how models can complement expert judgement. 
 Decision curve analysis (DCA) was developed by Vickers et al. (2006) to help practising doctors evaluate the benefits of proposed treatments in their clinics, as documented by statistical models in medical studies [@vickers2006decision]. 
@@ -212,10 +212,11 @@ Net benefit (Y axis) is then read where $p_t$ intersects the model's curve. In t
 
 A DCA may accommodate more than one proposed model at a time, when alternative, and perhaps complementary, models (e.g. one model for high prevalence versus low prevalence scenarios) are available.
 
-PR-AUC (area under the precision–recall curve) measures the ability of a model to detect the less common class of an outcome, by using the precision (the accuracy of positive predictions) and recall (the ability to identify all positive instances) across different thresholds.
+PR-AUC (area under the precision–recall curve) measures the ability of a model to detect the less common class of an outcome, by using the precision (the accuracy of positive predictions) and recall (the ability to identify all positive instances) across different thresholds [@sofaer2019prauc].
 Unlike the closely related ROC-AUC (wherein a value of 0.5 indicates a model is no better than random chance), PR-AUC requires only that the value be greater than prevalence to indicate a performant model.
+Because PR-AUC ignores true negatives, it does not rise with the geographic extent of the predictions or with the number of easily discriminated absences, as ROC-AUC can [@sofaer2019prauc].
 For example, if a species is truly distributed across 0.1 (10%) of a landscape and a model has a PR-AUC of 0.2, the model is twice as likely to detect it as chance alone at landscape prevalence.
-Hence PR-AUC, after correction to landscape prevalence,...
+Hence PR-AUC, after correction to landscape prevalence, reports how much better than chance a model detects the taxon across the landscape a manager is responsible for.
 
 ## From Patients through Pixels to Patches 
 
@@ -229,15 +230,14 @@ For the application of species distribution models to detect new populations, th
 
 When modelling a species distribution, PR-AUC is calculated from the ratio of presence to absence (P:A) points in the evaluation ('test') set. 
 However, these records are rarely balanced to the species prevalence across the landscape (e.g. a species occupying 5% of the landscape has a prevalence of 5%). 
-Indeed, it is common practice for certain models to reduce the absences to roughly 1-10x the number of presences (Elith).
-Hence, using a 1:1 P:A ratio, common practice for several machine learning (ML) models that seek 'class balanced' records, we are reporting measures of success for a taxon that would occupy 50% of the landscape.
-
-<< check elith 09 and chefaoui2008assessing >> for PA effects on SDM
+Indeed, it is common practice for certain models to reduce the absences to roughly 1-10x the number of presences [@barbet2012selecting].
+Hence, using a 1:1 P:A ratio, common practice for several machine learning (ML) models that seek 'class balanced' records, we are reporting measures of success for a taxon that would occupy 50% of the landscape. 
 
 These prevalences are uncommon even for many of the most common species. 
 Therefore, in the naive approach (see below), we correct PR-AUC to represent the expected fraction of the landscape occupied by the taxon.
 For a rare species this fraction is small, and for a narrowly distributed endemic it can be far smaller than often assumed. 
 Our case study taxon occupies only ~0.003% of its modelled domain; realistic prevalences may range from 0.001% to 5% of the landscape.
+Adjusting PR-AUC for its prevalence-dependent minimum value has also been suggested to aid comparison across datasets [@sofaer2019prauc]; the landscape-prevalence correction plays a similar role, and at the low prevalences considered here that minimum is close to zero (about 0.01 at a prevalence of 2.5%).
 
 # Applying DCA formulations to Species Distribution Models 
 
@@ -254,7 +254,7 @@ $$\text{Net benefit} = \underbrace{\frac{\text{occupied sites found}}{n}}_{\text
 
 *Eriogonum coloradense* Small (Polygonaceae) is endemic to the central Rocky Mountains of Colorado, USA. 
 It has roughly XX populations and YY subpopulations, exhibits a bimodal distribution, and is classified as SOMETHING by SOMEAGENCY. 
-In Benkendorf et al. (2027) we iteratively develop and ground-truth species distribution models for it. 
+In Benkendorf et al. (2027) we iteratively develop and ground-truth species distribution models for it [@benkendorf2027rare]. 
 
 ```{r calculate buffered area of presences and domains}
 
@@ -313,7 +313,7 @@ For managers with access to raw model objects and predictions (the predicted pro
 
 #### Using Summary Metrics
 The most straightforward way to consider the benefits of using an SDM is to transform its PR-AUC, measured on the held-out evaluation set, to the estimated landscape prevalence of the rare species.
-This is possible because many modellers report PR-AUC. 
+This is possible because many modellers report PR-AUC [@sofaer2019prauc]. 
 
 PR-AUC is transformed to the taxon's landscape prevalence via:
 
@@ -369,23 +369,29 @@ When a model is trained at a P:A ratio near the landscape prevalence, the summar
 While useful, both of these approaches entail three assumptions that may not hold for all decisions:
 First, that the model interpolates across the entire landscape rather than extrapolating into part of it. 
 Second, that the model is perfectly calibrated, without bias.
-Third, that pixels are independent response units, each equally likely to be occupied by the taxon. 
+Third, that pixels are independent response units, each equally likely to be occupied by the taxon [@grimmett2021virtual].
+
+Two caveats concern the metrics themselves, not the model.
+First, PR-AUC is a weaker guide to survey success when a model is fit to presence-background data: in simulations, its correlation with survey success was r ≤ 0.4 for presence-background models, compared with r = 0.86 when true absences were available [@sofaer2019prauc], which parallels the sensitivity to the P:A ratio in Appendices 1 and 2.
+Second, precision-based metrics, and a DCA through its weighting of false positives, suit the realised range better than the potential range, because a location can be suitable yet currently unoccupied [@sofaer2019prauc].
 
 ### Identifying the Model's Area of Applicability within the Landscape
 
-The area of applicability is the portion of a landscape where a model is interpolating rather than extrapolating [meyers]. 
+The area of applicability is the portion of a landscape where a model is interpolating rather than extrapolating [@meyer2021predicting]. 
 For SDMs, our work has shown that the area of applicability is best calculated using only training presences, or these and ground-verified absences. 
-NEED TO STATE WHY NOT PA -- ASSUMED BASED ONLY ON ENV MASKS + NOT A TRULY KNOWN HULL. 
-Furthermore, pseudo-absences may be located far enough in environmental or geographic space that they do little to inform the ability of the model to detect rare species [CITE], instead functioning to prevent the prediction of suitable habitat in uncovered space.
+Pseudo-absences are not used for this purpose because they are assumed from environmental masks, not observed, and so do not delimit a truly known hull of the environments the model has seen. 
+Furthermore, pseudo-absences may be located far enough in environmental or geographic space that they do little to inform the ability of the model to detect rare species [@barbet2012selecting], instead functioning to prevent the prediction of suitable habitat in uncovered space.
 
-A consequence of this relationship is that models are expected to be less performant within the AOA than across the entire background landscape, because these easily discerned absences inflate whole-landscape performance metrics (Lobos).
+A consequence of this relationship is that models are expected to be less performant within the AOA than across the entire background landscape, because these easily discerned absences inflate whole-landscape performance metrics [@lobo2008auc; @sofaer2019prauc].
 To calculate a DCA curve for the AOA, a manager follows the procedure outlined in "Using Per-point Predictions" and requires the evaluation set predictions, training data, raster covariates (to create the AOA mask, if not produced already), and the evaluation points that fall within the AOA. 
 A manager should also redefine the expected prevalence of the species within this subset of the landscape using the raster surfaces depicting the AOA; in nearly all scenarios the expected prevalence within the AOA should be higher than across the entire landscape.
-Across 128 models, restricting to the AOA lowered ROC-AUC by a median of ~25% and more than halved PR-AUC (from 0.61 to 0.25 at 5% prevalence). 
+Across 128 models, restricting to the AOA lowered ROC-AUC by a median of ~25% and more than halved PR-AUC (from 0.61 to 0.25 at 5% prevalence).
+The fall in ROC-AUC is the inflation by easy absences that metrics counting true negatives show when such absences are added [@sofaer2019prauc, Fig. 4].
+PR-AUC does not count true negatives directly, but once corrected to a fixed prevalence, easy absences still dilute the weight carried by false positives, so it also falls.
 While the apparent skill shrank sharply, net benefit stayed positive at the decision-relevant thresholds (Appendix 4), and the models are likely to maintain their utility for managers.
 
 Note that AOAs are shaped by the hyperdimensional space of the covariates.
-Hence, models with fewer covariates retain larger AOAs (Appendix 5). 
+Hence, models with fewer covariates retain larger AOAs (Appendix 5, which follows the virtual-species approach [@grimmett2021virtual]).
 Our work also shows that model evaluation using train/evaluation hold-outs is susceptible to stochastic variation in the skill metrics, and that models with fewer covariates, while having marginally lower skill, are likely to be roughly equally performant.
 
 ![Decision curves for one model at 5% prevalence, calculated on the whole evaluation set (naive, orange) and restricted to the area of applicability (AOA-corrected, blue), with treat-all and treat-none references.](../figures/dca_aoa_inflation.png){#fig-aoa}
@@ -407,6 +413,7 @@ However, two modelling issues complicate these assumptions, and both can be dete
 The first issue is *calibration bias*, in which a model systematically over- or understates probability (a Cox calibration intercept away from zero, or a slope away from one).
 This bias can be accommodated directly in a DCA, because the threshold probability $p_t$ and the predicted probability share a scale.
 Rescaling predictions moves every evaluation point across thresholds and shifts the curve.
+In simulated surveys that sampled sites in proportion to predicted suitability, lack of calibration was the metric most closely related to survey success (r = −0.73, against r = 0.71 for PR-AUC) [@sofaer2019prauc], which supports checking the Cox intercept and slope.
 
 Calibration is a property of the AOA rather than of the whole landscape.
 The direction of the effect matters for interpretation: overprediction erodes net benefit most at high thresholds, underprediction most at low thresholds [@vancalster2015calibration].
@@ -421,11 +428,9 @@ However, a correction using kriging regression, with bootstrap replicates, on th
 ### Patch Formulation 
 
 One critical component of DCA remains unaddressed.  
-A DCA is used in the context of individual patients, i.e. discrete entities. 
 Thus far, we have shown the utility of the models with reference to the landscape, but not for individual decisions. 
 The rationale above assumes a continuous landscape; however, survey work and decisions are unlikely to span the entire surface. 
-Further modifications to the DCA framework must be made to accommodate the structure of a landscape.
-Indeed, while landscapes are modelled at the pixel level, management decisions are made at the level of the grazing allotment, timber stand, stream reach, or other unit, themselves often defined by watersheds.
+Further modifications to the DCA framework must be made to accommodate the structure of a landscape. Models are built from pixels, but managers act on units, often defined by watersheds.
 
 Here we show the benefit of using an SDM to visit discrete units of its prediction.
 
@@ -438,52 +443,45 @@ delta     <- patch_summary$delta
 n_patches <- patch_summary$n_patches
 ```
 
-OVERVIEW S1
-
-Binarise the predictions surface, split into patches, subsplit patches into 'watersheds' (based on prediciton parameters), rather than true watersheds (caveat below). 
-The continuous predictions is converted into a surface via binarising at a threshold, here using sensitivity–specificity (`sens_spec` = `r sens_spec`) [dismo].
-Patches of suitable habitat are identified using rooks case connections, and using this mask, areas of heterogeneity of suitable habitat (i.e. oscillation in suitability), are identified prominence filter. 
-Patches known to be occupied are tagged, and the remaining patches of habitat, are know discrete (albeit often times adjacent) units for 'treatment', or for most of work survey. 
-
-We delineate patches on the example model's probability surface by binarizing at
-the sensitivity–specificity threshold (`sens_spec` = `r sens_spec`) and running a
-marker-controlled watershed on the masked surface: cores separated by a
-probability drop of at least the prominence `delta` (= `r delta`) split into
-distinct patches, even where that neck never crosses the binary threshold (Appendix 7).
-Suitable cells with no interior core fall back to connected-component labelling,
-so no habitat is dropped, yielding `r n_patches` candidate patches.
-Scoring each patch against ground-truth presences, and confirming stability of
-the patch-level DCA across a reasonable `delta` range, follow once real threshold
-and ground-truth values are joined in.
+We delineate patches on the example model's probability surface as follows. 
+The surface is binarised at the sensitivity–specificity threshold, and a marker-controlled watershed is run on the masked surface: high-probability cores separated by a probability drop of at least the prominence `delta` (= `r delta`) remain distinct patches, even where that neck never crosses the binary threshold (Appendix 7).
+These segments follow the prediction surface rather than true watersheds.
+Suitable cells with no interior core fall back to rook's case connected-component labelling, so small patches keep an identity, and patches at or below a minimum area are then dropped as un-surveyable slivers, yielding `r n_patches` candidate patches.
+Patches above a size threshold are then subdivided into smaller survey units: the surface is cut into suitability bands, small band pieces are merged into their neighbours, and any unit still above a maximum size is split geometrically, yielding XX survey units.
+Units known to be occupied are tagged, and the remainder are the discrete (albeit often adjacent) candidates for treatment or, in most of our work, survey.
+Scoring each unit against ground-truth presences, and confirming the stability of the unit-level DCA across a reasonable `delta` range, will follow once real threshold and ground-truth values are joined in.
 
 ### Combining Expert Opinions and the Model
 
-A DCA defines, for a manager, reasonable expectations when applying a model to a particular decision.
-However, it provides little guidance on implementing the procedure itself. 
-To assist managers in dealing with the volume of patches, we define a simple ranking metric.
+A DCA defines, for a manager, reasonable expectations when applying a model to a particular decision [@schuwirth2019make].
+However, it provides little guidance on implementing the procedure itself [@schuwirth2019make].
+To assist managers in dealing with the volume of units, we define a simple ranking metric.
 
-$$\text{Rank}(x) = P + D_g + D_r + S + A + C$$
+$$\text{Rank}(x) = \frac{\sum_{k} w_k\, T_k(x)}{\sum_{k} w_k}, \qquad T_k \in \{P,\, D_g,\, D_r,\, S,\, A,\, C\}$$
 
-where $P$ is the mean predicted probability of suitability for each patch; $D$ are distance terms, with $D_g$ the geographic distance from a known population and $D_r$ the resistance distance from a known population. 
-$S$ is historical survey intensity; areas with high intensity are unlikely to have undocumented populations.
-The final terms are operational: $A$ is accessibility to the patch and $C$ is the complementarity of the patch, i.e. how many more patches can be surveyed alongside it.
-Each term can take a weight ($w$) to determine its influence on the ranking metric.
+Each term $T_k$ is rescaled to $[0,1]$ and oriented so that higher means higher priority, and $w_k$ is an optional weight (default 1).
+The index is the weighted mean of the terms present for a unit, which orders units as the weighted sum does when all terms are present, but stays on $[0,1]$ when a term is dropped.
+$P$ is the mean predicted probability of suitability for each unit.
+The distance terms are $D_g$, the geographic distance from a known population, and $D_r$, the resistance distance from a known population; both are inverted so that nearer units score higher.
+$S$ is historical survey intensity, inverted so that sparsely surveyed units score higher, because areas with high intensity are unlikely to have undocumented populations.
+The final terms are operational: $A$ is accessibility to the unit and $C$ is the complementarity of the unit, i.e. how readily a day's worth of survey area can be assembled around it.
 The formulations of each term are detailed in Appendix 8.
 
-While we consider expert opinion the only suitable source for determining how to distribute resources (e.g. field crews) to locations, this evidence-backed heuristic allows efficient, formal documentation and weighing of many considerations.
+While we consider expert opinion the most suitable source for determining how to distribute resources (e.g. field crews) to locations, this evidence-backed heuristic allows efficient, formal documentation and weighing of many considerations.
 This minimises the time a manager requires to evaluate and document how they partition their resources.
 
 # Using DCA in Management Decisions
 
-To facilitate the uptake of our suggestions, we have prepared the package lsed (pronounced l-sed), developed natively in [R](https://github.com/sagesteppe/lsed) and ported to [Python](https://github.com/sagesteppe/lsed-py).
-Our software builds on the dcurves packages in both programming languages [@sjoberg2025dcurves; @porwal_dcurves_2025] and is available [here/](https://sagesteppe.github.io/lsed/). 
+To facilitate the uptake of our suggestions, we have prepared the package lsed (pronounced l-sed), built in R on the terra [@hijmans2026terra] and sf [@pebesma2018simple] packages, and ported to [Python](https://github.com/sagesteppe/lsed-py), with R vignettes [here](https://sagesteppe.github.io/lsed/). 
 For managers interested in applying DCA with only summary PR-AUC values, an interactive online calculator is available at [here](https://sagesteppe.github.io/DCA4Dummies/).
 We have also developed a communication template to convey the methods of our approach and to communicate findings, available at GITHUB HERE.
 
 # Conclusion << 200 words >>
+A useful model guides decisions.
+We show that DCA can evaluate the usefulness of a model for land management, provided the model returns the probability of a binary outcome.
+We also show how to correct a model's performance to landscape prevalence, so that models built under different modelling settings can be compared, and how to account for bias from presence-to-absence ratios, easily discerned absences, miscalibration and spatial structure when evaluating a model.
 
-
-
+Finally, we describe how to convert a model's raster surface into discrete geographic units and rank them for field work.
 
 # Biosketches << 150 words max >>
 
@@ -508,6 +506,12 @@ All analysis code and occurrence data for this manuscript are available on GitHu
 The individual model objects used in this manuscript are available on Zenodo at [URL].
 Data from the referenced manuscript are available at [] and [].
 
+# 6 | Author Contributions
+
+R.C.B.: Conceptualization, Formal analysis, Investigation, Methodology, Software, Visualization, Writing.
+S.T. and J.B.F.: Writing.
+All authors read, revised and approved the final manuscript.
+
 ### Appendices
 
 1) Summary and Per-point DCA Curves Corrected to Landscape Prevalence Give Comparable Results
@@ -517,7 +521,7 @@ Data from the referenced manuscript are available at [] and [].
 5) Areas of Applicability Shrink as a Function of the Number of Covariates in a Model
 6) Kriging Model Residuals Can Reduce Spatial Bias in Predicted Surfaces
 7) Prominence Is a Heuristic for Patch Delineation, Not an Optimisable Parameter
-8) Patches Can Be Prioritised with a Simple Additive Ranking Metric
+8) Units Can Be Prioritised with a Simple Additive Ranking Metric
 
 ## target journals
 
@@ -527,6 +531,7 @@ Conservation Biology: Research letter, - seems very good spot, but is likely too
 
 ### target reviewers:
 
+Helen Sofaer
 Jenica Allen
 Tom Kaye 
 
