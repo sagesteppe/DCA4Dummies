@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 
-<title>Appendix 2: Decision Curves are Robust Against mis-Estimations of Landscape Prevalence</title>
+<title>Appendix 2: Decision Curves Are Robust to Moderate Misestimation of Landscape Prevalence</title>
 <style>
 code{white-space: pre-wrap;}
 span.smallcaps{font-variant: small-caps;}
@@ -83,7 +83,7 @@ window.Quarto = {
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
-<h1 class="title">Appendix 2: Decision Curves are Robust Against mis-Estimations of Landscape Prevalence</h1>
+<h1 class="title">Appendix 2: Decision Curves Are Robust to Moderate Misestimation of Landscape Prevalence</h1>
 </div>
 
 
@@ -100,9 +100,9 @@ window.Quarto = {
 </header>
 
 
-<p><strong>Situation.</strong> Every decision curve is anchored to an estimate of the phenomenon’s landscape prevalence <span class="math inline">\(\pi\)</span>. However, this true prevalence is unknown. Hence, the user-chosen prevalence might affect the estimated net benefit from the DCA curve. Further, the true prevalence is expected to be higher within the AOA than across the entire domain. Here we estimate the effect the accuracy of the prevalence estimate has on DCA curves, both across the whole domain and within the AOA.</p>
-<p><strong>Experiment.</strong> Using the per-point method, we recomputed the decision curve for the example model across a feasible prevalence range in each context: 1–5% across the whole domain and 2–10% within the AOA. For each context we swept <span class="math inline">\(\pi\)</span> and recorded, at each threshold, the net-benefit envelopes of the SDM and of the survey-all reference. The width of each envelope is the sensitivity of the curve to the prevalence assumption. Whether that envelope stays above both references determines whether the <em>decision</em> is sensitive to it.</p>
-<p><strong>Result.</strong> The two contexts differ in their sensitivity to prevalence uncertainty. Across the whole domain the SDM envelope is narrow and stays above both references throughout the decision-relevant range. At the “survey five to find one” threshold it spans only about 3.6 percentage points of net benefit and never reaches the survey-none line. The <em>decision</em> is robust: anywhere in the 1–5% range the model is worth using.</p>
+<p><strong>Situation.</strong> Every decision curve is anchored to an estimate of the phenomenon’s landscape prevalence <span class="math inline">\(\pi\)</span>. However, this landscape prevalence is unknown. Hence, the manager-chosen prevalence might affect the estimated net benefit from the DCA curve. Further, the landscape prevalence is expected to be higher within the AOA than across the entire landscape. Here we estimate the effect the accuracy of the prevalence estimate has on DCA curves, both across the whole landscape and within the AOA.</p>
+<p><strong>Experiment.</strong> Using the per-point method, we recomputed the decision curve for the example model across a feasible prevalence range in each context: 1–5% across the whole landscape and 2–10% within the AOA. For each context we swept <span class="math inline">\(\pi\)</span> and recorded, at each threshold, the net-benefit envelopes of the SDM and of the treat-all reference. The width of each envelope is the sensitivity of the curve to the prevalence assumption. Whether that envelope stays above both references determines whether the <em>decision</em> is sensitive to it.</p>
+<p><strong>Result.</strong> The two contexts differ in their sensitivity to prevalence uncertainty. Across the whole landscape the SDM envelope is narrow and stays above both references throughout the decision-relevant range. At the “treat five to find one” threshold it spans only about 3.6 percentage points of net benefit and never reaches the treat-none line. The <em>decision</em> is robust: anywhere in the 1–5% range the model is worth using.</p>
 <p>Within the AOA the same sweep produces a wider envelope.</p>
 <div class="cell" data-layout-align="center">
 <div class="cell-output-display">
@@ -112,7 +112,7 @@ window.Quarto = {
 <img src="Appendix2_files/figure-html/fig-prevalence-sensitivity-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" width="1050">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-prevalence-sensitivity-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;1: Net-benefit envelopes for one model across the feasible prevalence range, for the whole domain and the AOA. The treat-all envelope is shown for reference.
+Figure&nbsp;1: Net-benefit envelopes for one model across the feasible prevalence range, for the whole landscape and the AOA. The treat-all envelope is shown for reference.
 </figcaption>
 </figure>
 </div>
@@ -120,8 +120,8 @@ Figure&nbsp;1: Net-benefit envelopes for one model across the feasible prevalenc
 </div>
 <section id="a-fixed-fraction-view-a-central-estimate-that-is-off-by-a-set-amount" class="level2">
 <h2 class="anchored" data-anchor-id="a-fixed-fraction-view-a-central-estimate-that-is-off-by-a-set-amount">A fixed-fraction view: a central estimate that is off by a set amount</h2>
-<p>The band above shows what happens across the feasible prevalence range. A manager usually has a reasonable estimate of prevalence but worries about the effect of error: <em>my estimate is probably in the right neighbourhood, but it could be off by a quarter, a half, three-quarters.</em> A manager who records 3% in the AOA when the truth is 6% has not used an implausible value, just one that is 50% low. We fix a central true prevalence in each context (3% whole domain, 6% within AOA) and redraw the curve as the estimate departs from it by ±25%, ±50% and ±75%.</p>
-<p>The per-point decision at a threshold does not depend on prevalence, so misspecifying it does not change <em>which</em> sites you survey; it only distorts the expected net benefit. The distortion is small at low prevalence and larger at high prevalence: across the whole domain even a 75%-low estimate keeps the curve above survey-none throughout, so the model stays clearly worthwhile. Within the AOA the break-even threshold, where the drawn curve meets survey-none, moves from about 8% at the true 6% to roughly 4% if the estimate is 50% low and 12% if it is 50% high. A modest error therefore shifts the range of useful thresholds substantially.</p>
+<p>The band above shows what happens across the feasible prevalence range. A manager usually has a reasonable estimate of prevalence but worries about the effect of error: <em>my estimate is probably in the right neighbourhood, but it could be off by a quarter, a half, three-quarters.</em> A manager who records 3% in the AOA when the truth is 6% has not used an implausible value, just one that is 50% low. We fix a central true landscape prevalence in each context (3% whole landscape, 6% within AOA) and redraw the curve as the estimate departs from it by ±25%, ±50% and ±75%.</p>
+<p>The per-point decision at a threshold does not depend on prevalence, so misspecifying it does not change <em>which</em> sites you survey; it only distorts the expected net benefit. The distortion is small at low prevalence and larger at high prevalence: across the whole landscape even a 75%-low estimate keeps the curve above treat-none throughout, so the model stays clearly worthwhile. Within the AOA the break-even threshold, where the drawn curve meets treat-none, moves from about 8% at the true 6% to roughly 4% if the estimate is 50% low and 12% if it is 50% high. A modest error therefore shifts the range of useful thresholds substantially.</p>
 <div class="cell" data-layout-align="center">
 <div class="cell-output-display">
 <div id="fig-prevalence-misspecification" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center">
@@ -130,13 +130,13 @@ Figure&nbsp;1: Net-benefit envelopes for one model across the feasible prevalenc
 <img src="Appendix2_files/figure-html/fig-prevalence-misspecification-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" width="1050">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-prevalence-misspecification-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;2: Decision curves for one model with the true prevalence (3% whole domain, 6% within AOA) misspecified by a fixed fraction. The heavy line is the true prevalence; warmer curves overestimate it and cooler curves underestimate it. The dashed line is treat-all at the true prevalence.
+Figure&nbsp;2: Decision curves for one model with the true prevalence (3% whole landscape, 6% within AOA) misspecified by a fixed fraction. The heavy line is the true prevalence; warmer curves overestimate it and cooler curves underestimate it. The dashed line is treat-all at the true prevalence.
 </figcaption>
 </figure>
 </div>
 </div>
 </div>
-<p><strong>Conclusion.</strong> To refine prevalence estimates, spatially buffer occurrence points and calculate the area of the AOA. Where the curve stays clear of the survey-all and survey-none references, as across the whole domain here, both a wide feasible range and a sizeable error in a central estimate leave the recommendation intact. Within the AOA, where net benefit scales steeply with prevalence, the same uncertainty moves the break-even threshold enough to change the advice. Use spatial buffering and judgement to refine estimates. In every case the prevalence estimate changes only the net benefit you <em>expect</em>.</p>
+<p><strong>Conclusion.</strong> To refine prevalence estimates, spatially buffer occurrence points and calculate the area of the AOA. Where the curve stays clear of the treat-all and treat-none references, as across the whole landscape here, both a wide feasible range and a sizeable error in a central estimate leave the recommendation intact. Within the AOA, where net benefit scales steeply with prevalence, the same uncertainty moves the break-even threshold enough to change the advice. Use spatial buffering and judgement to refine estimates. In every case the prevalence estimate changes only the net benefit you <em>expect</em>.</p>
 </section>
 
 </main>

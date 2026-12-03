@@ -29,13 +29,13 @@ for (f in list.files(file.path(HERE, "R"), "^fn_.*\\.R$", full.names = TRUE)) so
 ```
 
 **Situation.** Every decision curve is anchored to an estimate of the phenomenon's landscape prevalence $\pi$.
-However, this true prevalence is unknown. 
-Hence, the user-chosen prevalence might affect the estimated net benefit from the DCA curve. 
-Further, the true prevalence is expected to be higher within the AOA than across the entire domain.
-Here we estimate the effect the accuracy of the prevalence estimate has on DCA curves, both across the whole domain and within the AOA. 
+However, this landscape prevalence is unknown. 
+Hence, the manager-chosen prevalence might affect the estimated net benefit from the DCA curve. 
+Further, the landscape prevalence is expected to be higher within the AOA than across the entire landscape.
+Here we estimate the effect the accuracy of the prevalence estimate has on DCA curves, both across the whole landscape and within the AOA. 
 
-**Experiment.** Using the per-point method, we recomputed the decision curve for the example model across a feasible prevalence range in each context: 1–5% across the whole domain and 2–10% within the AOA. 
-For each context we swept $\pi$ and recorded, at each threshold, the net-benefit envelopes of the SDM and of the survey-all reference. 
+**Experiment.** Using the per-point method, we recomputed the decision curve for the example model across a feasible prevalence range in each context: 1–5% across the whole landscape and 2–10% within the AOA. 
+For each context we swept $\pi$ and recorded, at each threshold, the net-benefit envelopes of the SDM and of the treat-all reference. 
 The width of each envelope is the sensitivity of the curve to the prevalence assumption. 
 Whether that envelope stays above both references determines whether the *decision* is sensitive to it.
 
@@ -78,13 +78,13 @@ aoa_cross_pt <- if (nrow(a_lo)) 100 * min(a_lo$pt) else NA_real_  # first pt whe
 p_prev <- ggplot(df, aes(pt)) +
   geom_hline(yintercept = 0, colour = cda_cols[["treat_none"]], linewidth = 0.7) +
   geom_vline(xintercept = PT_MARK, colour = "grey55", linetype = "dotted") +
-  geom_ribbon(aes(ymin = ta_lo,  ymax = ta_hi,  fill = "Survey all (treat-all)"), alpha = 0.25) +
+  geom_ribbon(aes(ymin = ta_lo,  ymax = ta_hi,  fill = "Treat all"), alpha = 0.25) +
   geom_ribbon(aes(ymin = sdm_lo, ymax = sdm_hi, fill = "SDM (per-point)"),        alpha = 0.35) +
-  geom_line(aes(y = ta_mid,  colour = "Survey all (treat-all)"), linewidth = 0.5, linetype = "12") +
+  geom_line(aes(y = ta_mid,  colour = "Treat all"), linewidth = 0.5, linetype = "12") +
   geom_line(aes(y = sdm_mid, colour = "SDM (per-point)"),        linewidth = 0.9) +
   facet_wrap(~domain) +
-  scale_fill_manual(values = c("SDM (per-point)" = cda_cols[["naive"]], "Survey all (treat-all)" = cda_cols[["treat_all"]]), name = NULL) +
-  scale_colour_manual(values = c("SDM (per-point)" = cda_cols[["naive"]], "Survey all (treat-all)" = cda_cols[["treat_all"]]), name = NULL) +
+  scale_fill_manual(values = c("SDM (per-point)" = cda_cols[["naive"]], "Treat all" = cda_cols[["treat_all"]]), name = NULL) +
+  scale_colour_manual(values = c("SDM (per-point)" = cda_cols[["naive"]], "Treat all" = cda_cols[["treat_all"]]), name = NULL) +
   scale_x_continuous(labels = scales::percent) +
   coord_cartesian(ylim = c(-0.02, 0.11)) +            # focus on the decision region; clip the deep negative tails
   labs(x = expression("Threshold probability  " * p[t]), y = "Net benefit",
@@ -95,15 +95,15 @@ ggsave(file.path(HERE, "figures", "dca_prevalence_sensitivity.png"), p_prev, wid
 ```
 
 **Result.** The two contexts differ in their sensitivity to prevalence uncertainty. 
-Across the whole domain the SDM envelope is narrow and stays above both references throughout the decision-relevant range.
-At the "survey five to find one" threshold it spans only about `r sprintf("%.1f", whole_width)` percentage points of net benefit and never reaches the survey-none line.
+Across the whole landscape the SDM envelope is narrow and stays above both references throughout the decision-relevant range.
+At the "treat five to find one" threshold it spans only about `r sprintf("%.1f", whole_width)` percentage points of net benefit and never reaches the treat-none line.
 The *decision* is robust: anywhere in the 1–5% range the model is worth using.
 
 Within the AOA the same sweep produces a wider envelope. 
 
 ```{r}
 #| label: fig-prevalence-sensitivity
-#| fig-cap: "Net-benefit envelopes for one model across the feasible prevalence range, for the whole domain and the AOA. The treat-all envelope is shown for reference."
+#| fig-cap: "Net-benefit envelopes for one model across the feasible prevalence range, for the whole landscape and the AOA. The treat-all envelope is shown for reference."
 p_prev
 ```
 
@@ -112,7 +112,7 @@ p_prev
 The band above shows what happens across the feasible prevalence range.
 A manager usually has a reasonable estimate of prevalence but worries about the effect of error: *my estimate is probably in the right neighbourhood, but it could be off by a quarter, a half, three-quarters.* 
 A manager who records 3% in the AOA when the truth is 6% has not used an implausible value, just one that is 50% low. 
-We fix a central true prevalence in each context (3% whole domain, 6% within AOA) and redraw the curve as the estimate departs from it by ±25%, ±50% and ±75%.
+We fix a central true landscape prevalence in each context (3% whole landscape, 6% within AOA) and redraw the curve as the estimate departs from it by ±25%, ±50% and ±75%.
 
 ```{r misspecification}
 #| include: false
@@ -151,14 +151,14 @@ pal["+0%"] <- cda_cols[["treat_none"]]              # the true curve, drawn dark
 p_mis <- ggplot(fx, aes(pt, nb, colour = errlab)) +
   geom_hline(yintercept = 0, colour = cda_cols[["treat_none"]], linewidth = 0.7) +
   geom_vline(xintercept = PT_MARK, colour = "grey55", linetype = "dotted") +
-  geom_line(data = ref, aes(pt, nb, linetype = "Survey all"),
+  geom_line(data = ref, aes(pt, nb, linetype = "Treat all"),
             colour = cda_cols[["treat_all"]], linewidth = 0.7, inherit.aes = FALSE) +
   geom_line(data = fx[err != 0], linewidth = 0.6) +
   geom_line(data = fx[err == 0], linewidth = 1.1) +
   facet_wrap(~domain) +
   scale_colour_manual(name = "Prevalence estimate error", values = pal,
                       guide = guide_legend(nrow = 2, order = 1)) +
-  scale_linetype_manual(name = NULL, values = c("Survey all" = "dashed"),
+  scale_linetype_manual(name = NULL, values = c("Treat all" = "dashed"),
                         guide = guide_legend(order = 2, override.aes = list(colour = cda_cols[["treat_all"]]))) +
   scale_x_continuous(labels = scales::percent) +
   coord_cartesian(ylim = c(-0.02, 0.085)) +
@@ -169,18 +169,18 @@ ggsave(file.path(HERE, "figures", "dca_prevalence_misspecification.png"), p_mis,
 ```
 
 The per-point decision at a threshold does not depend on prevalence, so misspecifying it does not change *which* sites you survey; it only distorts the expected net benefit.
-The distortion is small at low prevalence and larger at high prevalence: across the whole domain even a 75%-low estimate keeps the curve `r if (whole_worst_pos) "above survey-none throughout" else "near, but occasionally below, survey-none"`, so the model stays clearly worthwhile.
-Within the AOA the break-even threshold, where the drawn curve meets survey-none, moves from about `r sprintf("%.0f%%", a_true)` at the true 6% to roughly `r sprintf("%.0f%%", a_lo)` if the estimate is 50% low and `r sprintf("%.0f%%", a_hi)` if it is 50% high.
+The distortion is small at low prevalence and larger at high prevalence: across the whole landscape even a 75%-low estimate keeps the curve `r if (whole_worst_pos) "above treat-none throughout" else "near, but occasionally below, treat-none"`, so the model stays clearly worthwhile.
+Within the AOA the break-even threshold, where the drawn curve meets treat-none, moves from about `r sprintf("%.0f%%", a_true)` at the true 6% to roughly `r sprintf("%.0f%%", a_lo)` if the estimate is 50% low and `r sprintf("%.0f%%", a_hi)` if it is 50% high.
 A modest error therefore shifts the range of useful thresholds substantially.
 
 ```{r}
 #| label: fig-prevalence-misspecification
-#| fig-cap: "Decision curves for one model with the true prevalence (3% whole domain, 6% within AOA) misspecified by a fixed fraction. The heavy line is the true prevalence; warmer curves overestimate it and cooler curves underestimate it. The dashed line is treat-all at the true prevalence."
+#| fig-cap: "Decision curves for one model with the true prevalence (3% whole landscape, 6% within AOA) misspecified by a fixed fraction. The heavy line is the true prevalence; warmer curves overestimate it and cooler curves underestimate it. The dashed line is treat-all at the true prevalence."
 p_mis
 ```
 
 **Conclusion.** To refine prevalence estimates, spatially buffer occurrence points and calculate the area of the AOA.
-Where the curve stays clear of the survey-all and survey-none references, as across the whole domain here, both a wide feasible range and a sizeable error in a central estimate leave the recommendation intact.
+Where the curve stays clear of the treat-all and treat-none references, as across the whole landscape here, both a wide feasible range and a sizeable error in a central estimate leave the recommendation intact.
 Within the AOA, where net benefit scales steeply with prevalence, the same uncertainty moves the break-even threshold enough to change the advice.
 Use spatial buffering and judgement to refine estimates.
 In every case the prevalence estimate changes only the net benefit you *expect*.

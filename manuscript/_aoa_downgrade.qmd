@@ -19,24 +19,24 @@ m <- merge(p, a[, .(model, point_id, DI, DI_thresh)], by = c("model", "point_id"
 e <- m[model == EX]; ind <- e[extrap == FALSE]
 pt <- seq(0.001, 0.25, by = 0.002)
 curves <- rbind(
-  data.table(pt = pt, nb = nb_exact(e$Presence,   e$prob,   PI, pt), strategy = "SDM — naive (full hold-out)"),
-  data.table(pt = pt, nb = nb_exact(ind$Presence, ind$prob, PI, pt), strategy = "SDM — AOA-honest (in-domain)"),
-  data.table(pt = pt, nb = nb_treat_all(PI, pt),                     strategy = "Survey all (treat-all)"),
-  data.table(pt = pt, nb = 0,                                        strategy = "Survey none (treat-none)"))
-lv <- c("SDM — naive (full hold-out)", "SDM — AOA-honest (in-domain)", "Survey all (treat-all)", "Survey none (treat-none)")
+  data.table(pt = pt, nb = nb_exact(e$Presence,   e$prob,   PI, pt), strategy = "SDM: naive (full evaluation set)"),
+  data.table(pt = pt, nb = nb_exact(ind$Presence, ind$prob, PI, pt), strategy = "SDM: AOA-corrected (inside AOA)"),
+  data.table(pt = pt, nb = nb_treat_all(PI, pt),                     strategy = "Treat all"),
+  data.table(pt = pt, nb = 0,                                        strategy = "Treat none"))
+lv <- c("SDM: naive (full evaluation set)", "SDM: AOA-corrected (inside AOA)", "Treat all", "Treat none")
 curves[, strategy := factor(strategy, levels = lv)]
 is_ref <- grepl("treat", curves$strategy)
 
 p_aoa <- ggplot(mapping = aes(pt, nb, colour = strategy)) +
   geom_line(data = curves[is_ref],  aes(linetype = strategy), linewidth = 1.0) +
   geom_line(data = curves[!is_ref], linewidth = 0.9) +
-  scale_colour_manual(values = c("SDM — naive (full hold-out)" = cda_cols[["naive"]], "SDM — AOA-honest (in-domain)" = cda_cols[["aoa"]],
-                                 "Survey all (treat-all)" = cda_cols[["treat_all"]], "Survey none (treat-none)" = cda_cols[["treat_none"]]), name = NULL) +
+  scale_colour_manual(values = c("SDM: naive (full evaluation set)" = cda_cols[["naive"]], "SDM: AOA-corrected (inside AOA)" = cda_cols[["aoa"]],
+                                 "Treat all" = cda_cols[["treat_all"]], "Treat none" = cda_cols[["treat_none"]]), name = NULL) +
   scale_linetype_reference() +
   scale_x_continuous(labels = scales::percent) +
   coord_cartesian(ylim = c(-0.03, PI * 1.08)) +
   labs(x = expression("Threshold probability  " * p[t]), y = "Net benefit",
-       title = sprintf("The AOA downgrade: naive vs in-domain decision curve (prevalence %.1f%%)", 100 * PI),
+       title = sprintf("The AOA downgrade: naive vs AOA-corrected decision curve (prevalence %.1f%%)", 100 * PI),
        subtitle = "Both curves at the same prevalence; the gap is the inflation from trivially rejecting easy absences.") +
   theme_cda()
 ggsave(file.path(HERE, "figures", "dca_aoa_inflation.png"), p_aoa, width = 9, height = 5, dpi = 150)

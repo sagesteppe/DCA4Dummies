@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 
-<title>Appendix 6: Reducing Spatial Bias in Predicted Surfaces</title>
+<title>Appendix 6: Kriging Model Residuals Can Reduce Spatial Bias in Predicted Surfaces</title>
 <style>
 code{white-space: pre-wrap;}
 span.smallcaps{font-variant: small-caps;}
@@ -77,7 +77,7 @@ window.Quarto = {
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
-<h1 class="title">Appendix 6: Reducing Spatial Bias in Predicted Surfaces</h1>
+<h1 class="title">Appendix 6: Kriging Model Residuals Can Reduce Spatial Bias in Predicted Surfaces</h1>
 </div>
 
 
@@ -139,7 +139,7 @@ Figure&nbsp;3: Empirical variogram of signed residuals; point size scales with t
 </div>
 </div>
 <p><strong>Result.</strong> The errors are small and, at the surveyed scale, spatially unstructured. The typical absolute difference is 0.13 in probability units (mean 0.17), and only 34 of 679 points miss by more than 0.5. Over- and under-predictions roughly cancel, consistent with the near-calibrated pooled curve of the main text. The signed-difference maps show large residuals of both signs sitting side by side rather than forming coherent patches. The variogram makes this quantitative: its semivariance equals the total sample variance (0.057) from the shortest lag (0.058 at 79 m) onward and never climbs, a pure-nugget field. There was no spatial structure in the residuals to interpolate.</p>
-<p>Two caveats bound the result. The predictions are read from the surface the model was trained on, so these are <strong>in-sample</strong> residuals and understate the true error. The held-out test partition from the train/test split will replace them when that file is recovered (see note below). The field sample is confined to two small survey clusters, so this speaks only to within-cluster scales below about 2 km, not to broad-scale bias or unsurveyed landscape. This is the same coverage limit that defines the area of applicability (Appendix 4).</p>
+<p>Two caveats bound the result. The predictions are read from the surface the model was trained on, so these are <strong>in-sample</strong> residuals and understate the true error. The evaluation partition from the train/evaluation split will replace them when that file is recovered (see note below). The field sample is confined to two small survey clusters, so this speaks only to within-cluster scales below about 2 km, not to spatial bias at broad scales or unsurveyed landscape. This is the same coverage limit that defines the area of applicability (Appendix 4).</p>
 <p><strong>Conclusion.</strong> Run this residual diagnostic on any model, because the finding is specific to the model and data. Where a model’s residuals <em>are</em> autocorrelated, the signed-difference map and variogram will show it. Residual (regression) kriging can then turn that structure into a bias-correction surface or a per-unit flag, recovering spatial mis-prediction that a decision curve cannot see. We found no such structure in this dataset.</p>
 <!-- TODO (RCB): swap the in-sample predictions for the held-out TEST partition from the
      train/test split (on disk on the other machine). Re-run residuals-compute against those

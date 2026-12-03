@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 
-<title>Appendix 8: Priority Ranking of Patches</title>
+<title>Appendix 8: Units Can Be Prioritised with a Simple Additive Ranking Metric</title>
 <style>
 code{white-space: pre-wrap;}
 span.smallcaps{font-variant: small-caps;}
@@ -77,7 +77,7 @@ window.Quarto = {
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
-<h1 class="title">Appendix 8: Priority Ranking of Patches</h1>
+<h1 class="title">Appendix 8: Units Can Be Prioritised with a Simple Additive Ranking Metric</h1>
 </div>
 
 
@@ -94,57 +94,57 @@ window.Quarto = {
 </header>
 
 
-<p>Each term is rescaled to <span class="math inline">\([0,1]\)</span> and oriented so <strong>higher = higher survey priority</strong>; the index is their (optionally weighted) sum. <span class="math inline">\(\widetilde{\,\cdot\,}\)</span> denotes a min–max rescale.</p>
-<p><span class="math display">\[\text{Rank}(x) = P + D_g + D_r + S + A + C\]</span></p>
+<p>Each term is rescaled to <span class="math inline">\([0,1]\)</span> and oriented so <strong>higher = higher survey priority</strong>; the index is their weighted mean over the terms present for a unit (optional weights <span class="math inline">\(w_k\)</span>, default 1), which orders units as the weighted sum does when all terms are present. <span class="math inline">\(\widetilde{\,\cdot\,}\)</span> denotes a min–max rescale.</p>
+<p><span class="math display">\[\text{Rank}(x) = \frac{\sum_{k} w_k\, T_k(x)}{\sum_{k} w_k}, \qquad T_k \in \{P,\, D_g,\, D_r,\, S,\, A,\, C\}\]</span></p>
 <section id="model-suitability" class="level3">
 <h3 class="anchored" data-anchor-id="model-suitability">Model suitability</h3>
-<p>Models how likely a patch is to be real habitat, from the SDM itself.</p>
-<p><strong>P — predicted suitability.</strong> The patch’s mean modelled suitability (<code>prob_mean</code>), rescaled.</p>
+<p>Models how likely a unit is to be real habitat, from the SDM itself.</p>
+<p><strong>P: predicted suitability.</strong> The unit’s mean modelled suitability (<code>prob_mean</code>), rescaled.</p>
 <blockquote class="blockquote">
-<p><em>More suitable patches are more likely to hold the taxon.</em></p>
+<p><em>More suitable units are more likely to hold the taxon.</em></p>
 </blockquote>
 <p><span class="math display">\[P(x) = \widetilde{\,\mathrm{prob\_mean}(x)\,}\]</span></p>
 </section>
 <section id="dispersal" class="level3">
 <h3 class="anchored" data-anchor-id="dispersal">Dispersal</h3>
-<p>Models the likelihood of propagules to reach a patch of suitable habitat.</p>
-<p><strong>Dg — geographic distance.</strong> Geographic distance from a known population <span class="math inline">\(\{o_k\}\)</span>.</p>
+<p>Models the likelihood of propagules to reach a unit of suitable habitat.</p>
+<p><strong>Dg: geographic distance.</strong> Geographic distance from a known population <span class="math inline">\(\{o_k\}\)</span>.</p>
 <blockquote class="blockquote">
-<p><em>Patches with shorter distances are more likely to be occupied.</em></p>
+<p><em>Units with shorter distances are more likely to be occupied.</em></p>
 </blockquote>
 <p><span class="math display">\[D_g(x) = 1 - \widetilde{\min_k \lVert x - o_k \rVert}\]</span></p>
-<p><strong>Dr — resistance distance.</strong> Resistance distance from a known population <span class="math inline">\(R\)</span>.</p>
+<p><strong>Dr: resistance distance.</strong> Resistance distance from a known population <span class="math inline">\(R\)</span>.</p>
 <blockquote class="blockquote">
-<p><em>Patches with lower values, and less geographic distance, are more likely to be occupied.</em></p>
+<p><em>Units with lower values, and less geographic distance, are more likely to be occupied.</em></p>
 </blockquote>
 <p><span class="math display">\[D_r(x) = 1 - \widetilde{\min_k \; \mathrm{cost}_R(x, o_k)}\]</span></p>
 </section>
 <section id="historic-survey-effort" class="level3">
 <h3 class="anchored" data-anchor-id="historic-survey-effort">Historic survey effort</h3>
-<p>Models patches with higher survey efforts are more likely to not have an undocumented presence.</p>
-<p><strong>S — survey intensity (bias surface).</strong> Well-surveyed ground is <em>less</em> likely to still hide an undocumented population. A continuous Gaussian field of target-group records.</p>
+<p>Models units with higher survey efforts are more likely to not have an undocumented presence.</p>
+<p><strong>S: survey intensity.</strong> Well-surveyed ground is <em>less</em> likely to still hide an undocumented population. A continuous Gaussian field of target-group records.</p>
 <blockquote class="blockquote">
-<p><em>Well-surveyed patches are less likely to have an undocumented population.</em></p>
+<p><em>Well-surveyed units are less likely to have an undocumented population.</em></p>
 </blockquote>
 <p><span class="math display">\[S(x)=\sum_j w_j \sum_{i\in j}\exp\!\left(-\frac{\lVert x-p_{ij}\rVert^2}{2\sigma^2}\right)\]</span></p>
 <ul>
 <li><strong>Additive</strong> over species <span class="math inline">\(j\)</span> (one pass, no per-species surfaces).</li>
-<li><strong>Weight</strong> <span class="math inline">\(w_j=(\varphi_j/n_j)^{\text{damp}}\)</span>: inverse frequency, <span class="math inline">\(\varphi_j\)</span> = share of the species’ p95 box inside the domain. Since <span class="math inline">\(\varphi\le1\le n\)</span>, <span class="math inline">\(w\in(0,1]\)</span> — no cap.</li>
+<li><strong>Weight</strong> <span class="math inline">\(w_j=(\varphi_j/n_j)^{\text{damp}}\)</span>: inverse frequency, <span class="math inline">\(\varphi_j\)</span> = share of the species’ p95 box inside the domain. Since <span class="math inline">\(\varphi\le1\le n\)</span>, <span class="math inline">\(w\in(0,1]\)</span>, no cap.</li>
 <li>Floor species at <span class="math inline">\(n_j \ge 5\)</span>; plots (FIA/AIM/VegBank) collapse to one point at <span class="math inline">\(w=1\)</span>. <span class="math inline">\(\sigma=100\)</span> m, kernel cut at <span class="math inline">\(4\sigma\)</span>.</li>
 <li>Into the index as <strong>sparsity</strong> <span class="math inline">\(1-\tilde S\)</span> (rescaled by the 0.95 quantile, not the max).</li>
 </ul>
 </section>
 <section id="operational" class="level3">
 <h3 class="anchored" data-anchor-id="operational">Operational</h3>
-<p>Models which suitable patches are most accessible for survey work.</p>
-<p><strong>A — accessibility.</strong> Travel time to patch from an origin (e.g.&nbsp;field office) over a road, trail, and eventually raster surface (off-trail) graph. Off-trail speed is Tobler speed <span class="math inline">\(v = 6\,e^{-3.5\,|s+0.05|}\)</span> (times an off-trail penalty).</p>
+<p>Models which suitable units are most accessible for survey work.</p>
+<p><strong>A: accessibility.</strong> Travel time to the unit from an origin (e.g.&nbsp;field office) over a road, trail, and eventually raster surface (off-trail) graph. Off-trail speed is Tobler speed <span class="math inline">\(v = 6\,e^{-3.5\,|s+0.05|}\)</span> (times an off-trail penalty).</p>
 <blockquote class="blockquote">
-<p><em>How accessible is each patch.</em></p>
+<p><em>How accessible is each unit.</em></p>
 </blockquote>
 <p><span class="math display">\[A(x) = 1 - \tilde t(x), \qquad t(x) = \min_{\text{origin}}\big[\, t_{\text{road}} + t_{\text{trail}} + t_{\text{hop}} \,\big]\]</span></p>
-<p><strong>C — complementarity.</strong> An isolation penalty, scored by <em>area</em> to be resilient to small patch fragments. Walk outward over the network, cheapest patch to visit first, accumulating neighbouring patch acreage <span class="math inline">\(a_j\)</span> until a day’s worth of survey work (default) <span class="math inline">\(A^{*}\!\approx 50\)</span> ac is gathered.</p>
+<p><strong>C: complementarity.</strong> An isolation penalty, scored by <em>area</em> to be resilient to small fragments. Walk outward over the network, cheapest unit to visit first, accumulating neighbouring unit acreage <span class="math inline">\(a_j\)</span> until a day’s worth of survey work (default) <span class="math inline">\(A^{*}\!\approx 50\)</span> ac is gathered.</p>
 <blockquote class="blockquote">
-<p><em>How many other patches would be visited on the same trip.</em></p>
+<p><em>How many other units would be visited on the same trip.</em></p>
 </blockquote>
 <p><span class="math display">\[C(x) = 1 - \tilde r(x), \qquad r(x) = \min\Big\{\, d : \textstyle\sum_{\,\mathrm{cost}\le d} a_j \ge A^{*} \,\Big\}\]</span></p>
 <hr>

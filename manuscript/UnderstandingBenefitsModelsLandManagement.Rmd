@@ -74,7 +74,7 @@ library(sf)
 library(terra)
 ```
 
-# Introduction 
+# 1 | Main Text 
 
 Ecological models with land management applications are often developed within research projects [@schuwirth2019make].
 However, such models are rarely used in practice [@schuwirth2019make], and the ability of managers to use models in decision making is limited by the resources (i.e. capital) they can allot to actions [@taddeo2026species]. 
@@ -87,7 +87,7 @@ Decision curve analysis (DCA) was developed by Vickers et al. (2006) to help pra
 This framework compares the benefits of using models against alternative scenarios, for phenomena at different prevalences across a population.
 We extend the logic from the population to the landscape.  
 
-# Conceptual Background 
+# 2 | Conceptual Background 
 
 ```{r conceptual-dca, fig.cap = "The anatomy of a decision curve. Net benefit (y) is plotted against the threshold probability $p_t$ (x) for three strategies: *treat none*, *treat all*, and a *model* that ranks sites by predicted suitability. The dotted line marks the 1:10 threshold ($p_t$ = 0.10), and the shaded region is the model's net benefit over the better of the two references. Illustrative data."}
 library(dcurves); library(dplyr); library(ggplot2)
@@ -225,7 +225,7 @@ Because PR-AUC ignores true negatives, it does not rise with the geographic exte
 For example, if a species is truly distributed across 0.1 (10%) of a landscape and a model has a PR-AUC of 0.2, the model is twice as likely to detect it as chance alone at landscape prevalence.
 Hence PR-AUC, after correction to landscape prevalence, reports how much better than chance a model detects the taxon across the landscape a manager is responsible for.
 
-## From Patients through Pixels to Patches 
+## 2.1 | From Patients through Pixels to Patches 
 
 In clinical settings, a DCA is applied to the population of patients a doctor serves [@vickers2019simple].
 Each doctor is likely to hold beliefs on how often, and under what conditions, a certain treatment (especially an invasive procedure such as a biopsy for a disease) should be performed.
@@ -245,7 +245,7 @@ Therefore, in the naive approach (see below), we correct PR-AUC to represent the
 For a rare species this fraction is small, and for a narrowly distributed endemic it can be far smaller than often assumed. 
 Our case study taxon occupies only ~0.003% of its modelled domain; realistic prevalences may range from 0.001% to 5% of the landscape.
 
-# Applying DCA formulations to Species Distribution Models 
+# 3 | Applying DCA formulations to Species Distribution Models 
 
 The manager must calculate a single value, the threshold probability $p_t$, before undertaking an analysis.
 
@@ -256,7 +256,7 @@ $$\text{Net benefit} = \underbrace{\frac{\text{occupied sites found}}{n}}_{\text
 
 # Case Study - Species Distribution Models 
 
-## Study System Background 
+## 4.1 Study System Background 
 
 *Eriogonum coloradense* Small (Polygonaceae) is an endemic buckwheat to the central Rocky Mountains of Colorado, USA. 
 It has roughly 22 populations, exhibits an bimodal elevational distribution, and is classified as S3/G3 by NatureServe. 
@@ -310,7 +310,7 @@ This gives a total area of `r round(area_iter0_occurrences*1.25, 2)` ha.
 The size of the modelled domain is `r round(area_domain, 2)` ha, and the size of the area of applicability (AOA) is THIS. 
 For $p_t$, we would be, and indeed were, happy to find one new (sub-)population every fifth sampling event (i.e. $p_t$ = 20%).
 
-## A priori approaches 
+## 4.2 | A priori approaches 
 
 ### Naive Formulation 
 
@@ -506,8 +506,8 @@ The authors declare no conflicts of interest.
 
 ### Data Availability Statement
 
-All analysis code and occurrence data for this manuscript are available on (GitHub)[REPO].
-The individual model objects used in this manuscript are available on (Zenodo)[URL].
+All analysis code and occurrence data for this manuscript are available on [GitHub](REPO).
+The individual model objects used in this manuscript are available on [Zenodo](URL).
 
 ### Supporting Information
 

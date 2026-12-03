@@ -119,7 +119,7 @@ p_bars <- ggplot(summ, aes(factor(K), mean, fill = weighting)) +
                                             "importance weighting" = cda_cols[["aoa"]])) +
   scale_y_continuous(labels = scales::percent, limits = c(0, 1), expand = expansion(c(0, 0.08))) +
   labs(x = "Number of covariates in the model", y = "Landscape within AOA",
-       title = "Fewer covariates, larger area of applicability — weighting barely helps",
+       title = "Fewer covariates, larger area of applicability",
        subtitle = "Bars = mean over 10 replicate landscapes; whiskers = range. Importance weighting does not undo the contraction.") +
   theme_cda()
 ggsave(file.path(HERE, "figures", "aoa_covariate_bars.png"), p_bars, width = 7.5, height = 4.4, dpi = 150)

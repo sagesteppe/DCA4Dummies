@@ -26,7 +26,7 @@ $$\text{Rank}(x) = \frac{\sum_{k} w_k\, T_k(x)}{\sum_{k} w_k}, \qquad T_k \in \{
 
 Models how likely a unit is to be real habitat, from the SDM itself.
 
-**P — predicted suitability.** The unit's mean modelled suitability (`prob_mean`), rescaled.
+**P: predicted suitability.** The unit's mean modelled suitability (`prob_mean`), rescaled.
 
 > *More suitable units are more likely to hold the taxon.*
 
@@ -36,13 +36,13 @@ $$P(x) = \widetilde{\,\mathrm{prob\_mean}(x)\,}$$
 
 Models the likelihood of propagules to reach a unit of suitable habitat. 
 
-**Dg — geographic distance.** Geographic distance from a known population $\{o_k\}$.
+**Dg: geographic distance.** Geographic distance from a known population $\{o_k\}$.
 
 > *Units with shorter distances are more likely to be occupied.*
 
 $$D_g(x) = 1 - \widetilde{\min_k \lVert x - o_k \rVert}$$
 
-**Dr — resistance distance.** Resistance distance from a known population $R$.
+**Dr: resistance distance.** Resistance distance from a known population $R$.
 
 > *Units with lower values, and less geographic distance, are more likely to be occupied.*
 
@@ -52,14 +52,14 @@ $$D_r(x) = 1 - \widetilde{\min_k \; \mathrm{cost}_R(x, o_k)}$$
 
 Models units with higher survey efforts are more likely to not have an undocumented presence.
 
-**S — survey intensity (bias surface).** Well-surveyed ground is *less* likely to still hide an undocumented population. A continuous Gaussian field of target-group records. 
+**S: survey intensity.** Well-surveyed ground is *less* likely to still hide an undocumented population. A continuous Gaussian field of target-group records. 
 
 > *Well-surveyed units are less likely to have an undocumented population.*
 
 $$S(x)=\sum_j w_j \sum_{i\in j}\exp\!\left(-\frac{\lVert x-p_{ij}\rVert^2}{2\sigma^2}\right)$$
 
 - **Additive** over species $j$ (one pass, no per-species surfaces).
-- **Weight** $w_j=(\varphi_j/n_j)^{\text{damp}}$: inverse frequency, $\varphi_j$ = share of the species' p95 box inside the domain. Since $\varphi\le1\le n$, $w\in(0,1]$ — no cap.
+- **Weight** $w_j=(\varphi_j/n_j)^{\text{damp}}$: inverse frequency, $\varphi_j$ = share of the species' p95 box inside the domain. Since $\varphi\le1\le n$, $w\in(0,1]$, no cap.
 - Floor species at $n_j \ge 5$; plots (FIA/AIM/VegBank) collapse to one point at $w=1$. $\sigma=100$ m, kernel cut at $4\sigma$.
 - Into the index as **sparsity** $1-\tilde S$ (rescaled by the 0.95 quantile, not the max).
 
@@ -67,14 +67,14 @@ $$S(x)=\sum_j w_j \sum_{i\in j}\exp\!\left(-\frac{\lVert x-p_{ij}\rVert^2}{2\sig
 
 Models which suitable units are most accessible for survey work. 
 
-**A — accessibility.** Travel time to the unit from an origin (e.g. field office) over a road, trail, and eventually raster surface (off-trail) graph. 
+**A: accessibility.** Travel time to the unit from an origin (e.g. field office) over a road, trail, and eventually raster surface (off-trail) graph. 
 Off-trail speed is Tobler speed $v = 6\,e^{-3.5\,|s+0.05|}$ (times an off-trail penalty). 
 
 > *How accessible is each unit.*
 
 $$A(x) = 1 - \tilde t(x), \qquad t(x) = \min_{\text{origin}}\big[\, t_{\text{road}} + t_{\text{trail}} + t_{\text{hop}} \,\big]$$
 
-**C — complementarity.** An isolation penalty, scored by *area* to be resilient to small fragments. 
+**C: complementarity.** An isolation penalty, scored by *area* to be resilient to small fragments. 
 Walk outward over the network, cheapest unit to visit first, accumulating neighbouring unit acreage $a_j$ until a day's worth of survey work (default) $A^{*}\!\approx 50$ ac is gathered. 
 
 > *How many other units would be visited on the same trip.*

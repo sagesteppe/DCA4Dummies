@@ -1,5 +1,5 @@
 ---
-title: "Analyses — figures and tables for the main text"
+title: "Analyses: figures and tables for the main text"
 date: last-modified
 ---
 
@@ -47,11 +47,11 @@ mu_fit   <- uniroot(function(m) ap_binormal(m, pi_hold) - pr_hold, c(1e-3, 8))$r
 nb_bin   <- nb_binormal(mu_fit, PI, PT_GRID)               # best-achievable NB from the fitted ROC
 
 lv <- c("SDM (per-point, exact)", "SDM (summary, binormal)",
-        "Survey all (treat-all)", "Survey none (treat-none)")
+        "Treat all", "Treat none")
 nb <- as_tibble(d) |>
   transmute(strategy = recode(as.character(label),
-                              "Treat All" = "Survey all (treat-all)",
-                              "Treat None" = "Survey none (treat-none)",
+                              "Treat All" = "Treat all",
+                              "Treat None" = "Treat none",
                               "SDM" = "SDM (per-point, exact)"),
             threshold, net_benefit) |>
   bind_rows(tibble(strategy = "SDM (summary, binormal)",
@@ -64,14 +64,14 @@ nb_mark <- nb$net_benefit[nb$strategy == "SDM (per-point, exact)"][
 p_baseline <- ggplot(mapping = aes(threshold, net_benefit, colour = strategy)) +
   geom_vline(xintercept = PT_MARK, colour = "grey55", linetype = "dotted") +
   annotate("text", x = PT_MARK, y = PI * 1.08, hjust = -0.04, size = 3, colour = "grey35",
-           label = sprintf("p[t]==0.20~': survey 5 to find 1'"), parse = TRUE) +
+           label = sprintf("p[t]==0.20~': treat 5 to find 1'"), parse = TRUE) +
   annotate("point", x = PT_MARK, y = nb_mark, colour = cda_cols[["naive"]], size = 2) +
   geom_line(data = nb[is_ref, ], aes(linetype = strategy), linewidth = 1.1) +
   geom_line(data = nb[!is_ref, ], linewidth = 0.8) +
   scale_colour_manual(values = c("SDM (per-point, exact)" = cda_cols[["naive"]],
                                  "SDM (summary, binormal)" = cda_cols[["summary"]],
-                                 "Survey all (treat-all)" = cda_cols[["treat_all"]],
-                                 "Survey none (treat-none)" = cda_cols[["treat_none"]]), name = NULL) +
+                                 "Treat all" = cda_cols[["treat_all"]],
+                                 "Treat none" = cda_cols[["treat_none"]]), name = NULL) +
   scale_linetype_reference() +
   scale_x_continuous(labels = scales::percent) +
   coord_cartesian(ylim = c(-0.02, PI * 1.12)) +    # clip the deep treat-all tail, keep its zero-crossing
@@ -85,15 +85,15 @@ ggsave(file.path(HERE, "figures", "dca_baseline_dcurves.png"), p_baseline, width
 
 ```{r}
 #| label: fig-baseline-dca
-#| fig-cap: "Decision curve for one SDM (1:30 P:A, hold-out prevalence ~3.3%) at 2.5% landscape prevalence. The per-point and summary-metric routes track closely for this model; the marked point is the net benefit at the \"survey five to find one\" threshold."
+#| fig-cap: "Decision curve for one SDM (1:30 P:A, evaluation set prevalence ~3.3%) at 2.5% landscape prevalence. The per-point and summary-metric routes track closely for this model; the marked point is the net benefit at the \"treat five to find one\" threshold."
 p_baseline
 ```
 
 ## AOA downgrade: naive vs in-domain
 
-The same model scored two ways at 5% prevalence — *naive* on the full hold-out, and *AOA-honest*
-on the in-domain points only (presences vs the hard, environmentally-similar absences) — with both
-reweighted to the same prevalence. The gap is the inflation from trivially rejecting easy, far-from-
+The same model scored two ways at 5% prevalence: *naive* on the full evaluation set, and *AOA-corrected*
+on the points inside the AOA only (presences vs the hard, environmentally similar absences), with both
+reweighted to the same prevalence. The gap is the inflation from easily discerned, far-from-
 suitable absences. (The ROC-AUC drop across all models is quantified in Appendix 4.)
 
 {{< include _aoa_downgrade.qmd >}}
@@ -106,7 +106,7 @@ suitable absences. (The ROC-AUC drop across all models is quantified in Appendix
 
 ```{r}
 #| label: fig-aoa-inflation
-#| fig-cap: "Naive (full hold-out) vs AOA-honest (in-domain) decision curve for the example model, both at 5% prevalence. The two agree only at the broadest thresholds; the gap is the inflation contributed by easy absences, and the in-domain curve drops below \"survey none\" well before the \"survey five to find one\" tolerance."
+#| fig-cap: "Naive (full evaluation set) vs AOA-corrected (inside AOA) decision curve for the example model, both at 5% prevalence. The two agree only at the broadest thresholds; the gap is the inflation contributed by easy absences, and the AOA-corrected curve drops below \"treat none\" well before the \"treat five to find one\" tolerance."
 p_aoa
 ```
 
@@ -170,7 +170,7 @@ is ~390 acres). Split every patch above a maximum size into compact subpatches, 
 for mapping. Within each oversized patch we cluster its cells by location (k-means on cell
 coordinates) into `k = ceil(area / max_area)` groups, bumping `k` up until no piece exceeds the
 cap; patches already under the cap pass through unchanged. Compact partitions, not true
-watersheds — a concave patch can yield a subpatch in disjoint pieces (a contiguity caveat for the
+watersheds: a concave patch can yield a subpatch in disjoint pieces (a contiguity caveat for the
 largest, most irregular patches). Cached with an input signature like the patch raster above.
 
 ```{r subpatch-delineation}
@@ -197,14 +197,14 @@ write.csv(
   file.path(HERE, "data", "subpatch_delineation_summary.csv"), row.names = FALSE)
 ```
 
-## Subpatch delineation — suitability banding (alternative)
+## Subpatch delineation: suitability banding (alternative)
 
 An alternative to the compact k-means cap above, carried on this branch as a reusable lever. The
 delta investigation (Appendix 7) showed the prediction surface has no defensible prominence
 threshold, so instead of inventing splits we **stratify each oversized patch by fixed suitability
 bands**, then snap sub-threshold pieces into their highest-band contiguous neighbour, and finally
 cap anything still too big geometrically. Two deliberate choices: (1) the bands run on the **raw,
-uncalibrated** surface — the taxon is a ridge/talus endemic, so the linear high-suitability
+uncalibrated** surface: the taxon is a ridge/talus endemic, so the linear high-suitability
 structure is *real habitat* and must not be smoothed away; (2) merge thresholds **tighten as
 suitability rises**, so the small, high-value ridge units are kept while the broad low aprons are
 cleaned of slivers. Band membership doubles as a per-unit priority tier. Base R only (no extra
@@ -222,12 +222,12 @@ write.csv(
   file.path(HERE, "data", "subpatch_banding_summary.csv"), row.names = FALSE)
 ```
 
-## Conceptual decision curve (illustrative — backup)
+## Conceptual decision curve (illustrative, backup)
 
 Backup of the tuned, self-contained example behind the main-text conceptual DCA figure. Not the
 case-study data. The model is deliberately *miscalibrated*: a share of true presences are poorly
 detected and score like absences, so (unlike a calibrated model) the curve does not dominate the
-references — it dips just below *treat all* at very low $p_t$, and its tail droops as $p_t$ rises
+references: it dips just below *treat all* at very low $p_t$, and its tail droops as $p_t$ rises
 and the model sheds sites. Kept here so the simulation parameters aren't lost; the annotated
 version lives in the manuscript.
 

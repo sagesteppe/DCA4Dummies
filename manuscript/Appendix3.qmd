@@ -31,16 +31,16 @@ for (f in list.files(file.path(HERE, "R"), "^fn_.*\\.R$", full.names = TRUE)) so
 **Situation.**
 The reported PR-AUC is based on a single calculation of the evaluation set, and is shaped by the stochasticity inherent in the train/evaluation set split.
 Our recent work (Benkendorf et al. 2027) shows that models fit under the same conditions can have a wide range of PR-AUC estimates from this split stochasticity.
-For users with access to the evaluation set, the variance in the point estimate can be formalised with a confidence interval.
-However, for users with only the reported scalar, there is no viable route to calculate a CI.
+For managers with access to the evaluation set, the variance in the point estimate can be formalised with a confidence interval.
+However, for managers with only the reported PR-AUC, there is no viable route to calculate a CI.
 Here we show that a plausibility band, effective for some decisions, can be calculated. 
 
 **Experiment.** We build the band by putting a *plausible range* on the reported PR-AUC and propagating it through $\mu$.
-We first quantify the spread directly: at a fixed configuration we refit the running example under ten replicate splits, changing only the train/test partition, so the across-seed standard deviation of PR-AUC is the partition-to-partition variability.
+We first quantify the spread directly: at a fixed configuration we refit the running example under ten replicate splits, changing only the train/evaluation partition, so the across-seed standard deviation of PR-AUC is the partition-to-partition variability.
 We anchor that spread on the metric, not on $\mu$: a fixed shift in $\mu$ means different things across taxa and prevalences, whereas a spread in PR-AUC is exactly what replicate splits produce.
 We then repeat the calibration across every presence:absence ratio from 1:1 to 1:50 to see whether the spread depends on the design ratio.
 We propagate the pooled spread with `nb_binormal_band()`, which maps the reported PR-AUC and its $\pm$spread endpoints to $\mu$ (inverting `ap_binormal()` at the evaluation prevalence) and reads each off `nb_binormal()` at the 2.5% target prevalence (as in Appendix 1).
-Finally we validate the summary-route band against the model-free per-point bootstrap of `nb_exact_ci()`, computed from the same model's held-out predictions. 
+Finally we validate the summary-route band against the model-free per-point bootstrap of `nb_exact_ci()`, computed from the same model's evaluation set predictions. 
 
 ```{r calibrate}
 #| include: false
@@ -93,10 +93,10 @@ p_cal <- ggplot(long, aes(pa, sd, colour = metric)) +
 ggsave(file.path(HERE, "figures", "binormal_band_calibration.png"), p_cal, width = 8.5, height = 4.2, dpi = 150)
 ```
 
-**Result.** The partition-to-partition spread is substantial but, on the reported metric, stable.
+**Result.** The partition-to-partition spread is substantial but, on the reported PR-AUC, stable.
 Across the seventeen ratios the PR-AUC standard deviation sits near `r sprintf("%.1f", pr_sd_pts)` points (pooled default `r sprintf("%.3f", SPREAD)`), with individual swings as large as `r sprintf("%.0f", pr_swing)` points between partitions of the *same* model.
 It barely tracks the P:A ratio (Figure 1, left), which makes a single pooled default defensible: a manager can pair a reported PR-AUC with a plausible spread without knowing the design ratio.
-The ROC-AUC spread behaves oppositely (Figure 1, right), shrinking roughly `r sprintf("%.0f", auc_ratio)`-fold from balanced to rare designs as the hold-out fills with easy absences.
+The ROC-AUC spread behaves oppositely (Figure 1, right), shrinking roughly `r sprintf("%.0f", auc_ratio)`-fold from balanced to rare designs as the evaluation set fills with easily discerned absences.
 Anchoring the band on ROC-AUC would require a ratio-specific spread; anchoring on the reported PR-AUC does not.
 
 ```{r}
@@ -141,7 +141,7 @@ lo_above <- df[sum_lo <= treat_all | sum_lo <= 0, pt]
 robust   <- length(lo_above) == 0                  # summary lower edge clears both references throughout?
 
 cols <- c("Summary band" = cda_cols[["summary"]], "Per-point (bootstrap)" = cda_cols[["naive"]],
-          "Survey all" = cda_cols[["treat_all"]])
+          "Treat all" = cda_cols[["treat_all"]])
 p_band <- ggplot(df, aes(pt)) +
   geom_hline(yintercept = 0, colour = cda_cols[["treat_none"]], linewidth = 0.7) +
   geom_vline(xintercept = PT_MARK, colour = "grey55", linetype = "dotted") +
@@ -149,7 +149,7 @@ p_band <- ggplot(df, aes(pt)) +
   geom_ribbon(aes(ymin = ex_lo,  ymax = ex_mid, fill = "Per-point (bootstrap)"), alpha = 0.30) +
   geom_line(aes(y = sum_mid, colour = "Summary band"), linewidth = 0.9) +
   geom_line(aes(y = ex_mid,  colour = "Per-point (bootstrap)"), linewidth = 0.7, linetype = "22") +
-  geom_line(aes(y = treat_all, colour = "Survey all"), linewidth = 0.5, linetype = "12") +
+  geom_line(aes(y = treat_all, colour = "Treat all"), linewidth = 0.5, linetype = "12") +
   scale_fill_manual(values = cols, name = NULL) +
   scale_colour_manual(values = cols, name = NULL) +
   scale_x_continuous(labels = scales::percent) +
@@ -163,7 +163,7 @@ ggsave(file.path(HERE, "figures", "binormal_band_example.png"), p_band, width = 
 
 Carried onto the decision curve, that metric uncertainty produces a narrow band that does not change the decision.
 For the example model (reported PR-AUC `r sprintf("%.2f", pr)` at its `r sprintf("%.1f%%", 100 * pih)` evaluation prevalence, central $\mu = `r sprintf("%.2f", mu[["central"]])`$), the $\pm`r sprintf("%.3f", SPREAD)`$ PR-AUC spread spans only about `r sprintf("%.1f", sum_w)` points of net benefit at the "survey five to find one" threshold.
-Its lower edge stays above both the survey-all and survey-none references across the `r if (robust) "entire" else "most of the"` decision-relevant range (Figure 2).
+Its lower edge stays above both the treat-all and treat-none references across the `r if (robust) "entire" else "most of the"` decision-relevant range (Figure 2).
 The summary band brackets the per-point bootstrap of the raw predictions (whose own 80% lower edge sits about `r sprintf("%.1f", ex_w)` points below its curve at the same threshold).
 
 ```{r}
@@ -173,6 +173,6 @@ p_band
 ```
 
 **Conclusion.**
-A decision curve reconstructed from a single reported PR-AUC should not be drawn as a bare line: the metric moves by a few points between train/test partitions, and that movement propagates through $\mu$ into the curve.
-Because the PR-AUC spread is near-constant across design ratios, a single pooled default (the partition-to-partition standard deviation of the reported metric) gives a defensible plausibility band without raw predictions or a model object.
-Where the band's lower edge stays clear of survey-all and survey-none, as for the example model here, the recommendation survives the uncertainty and the summary route can stand in for the per-point bootstrap it is shown to match.
+A decision curve reconstructed from a single reported PR-AUC should not be drawn as a bare line: the metric moves by a few points between train/evaluation partitions, and that movement propagates through $\mu$ into the curve.
+Because the PR-AUC spread is near-constant across design ratios, a single pooled default (the partition-to-partition standard deviation of the reported PR-AUC) gives a defensible plausibility band without raw predictions or a model object.
+Where the band's lower edge stays clear of treat-all and treat-none, as for the example model here, the recommendation survives the uncertainty and the summary route can stand in for the per-point bootstrap it is shown to match.

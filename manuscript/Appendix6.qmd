@@ -113,8 +113,8 @@ There was no spatial structure in the residuals to interpolate.
 
 Two caveats bound the result.
 The predictions are read from the surface the model was trained on, so these are **in-sample** residuals and understate the true error.
-The held-out test partition from the train/test split will replace them when that file is recovered (see note below).
-The field sample is confined to two small survey clusters, so this speaks only to within-cluster scales below about 2 km, not to broad-scale bias or unsurveyed landscape.
+The evaluation partition from the train/evaluation split will replace them when that file is recovered (see note below).
+The field sample is confined to two small survey clusters, so this speaks only to within-cluster scales below about 2 km, not to spatial bias at broad scales or unsurveyed landscape.
 This is the same coverage limit that defines the area of applicability (Appendix 4).
 
 **Conclusion.** Run this residual diagnostic on any model, because the finding is specific to the model and data.

@@ -29,18 +29,18 @@ for (f in list.files(file.path(HERE, "R"), "^fn_.*\\.R$", full.names = TRUE)) so
 ```
 
 **Situation.** A reported PR-AUC or ROC-AUC summarises a model's skill over the entire evaluation set. 
-However, far-away absences (or pseudo-absences) are easy to discriminate, inflating these metrics and masking the harder, decision-relevant separation of suitable habitat from the similar areas around it. 
+However, far-away absences (or pseudo-absences) are easily discerned, inflating these metrics and masking the harder, decision-relevant separation of suitable habitat from the similar areas around it. 
 How much does restricting the analysis to the area of applicability decrease PR-AUC and ROC-AUC scores? 
 
 **Experiment.** We computed the area of applicability from the training presences and labelled every evaluation set point as interpolation (`DI ≤ DI_thresh`) or extrapolation (`DI > DI_thresh`). 
-This split nearly coincides with the outcome: presences and a few hard absences are in-domain, while the great majority of pseudo-absences, environmentally distant from any occurrence, fall out-of-domain. 
-We then scored each model two ways: *naive*, on the full hold-out, and *AOA-corrected*, on the in-domain points only, reweighting both to the same prevalence so the only difference is which absences are considered. 
+This split nearly coincides with the outcome: presences and a few hard absences are inside the AOA, while the great majority of pseudo-absences, environmentally distant from any occurrence, fall outside it. 
+We then scored each model two ways: *naive*, on the full evaluation set, and *AOA-corrected*, on the points inside the AOA only, reweighting both to the same prevalence so the only difference is which absences are considered. 
 Performance was also compared with ROC-AUC (prevalence-invariant) across all 128 SDM models.
 
 {{< include _aoa_downgrade.qmd >}}
 
 **Result.** Restricting to the area of applicability, where the model must separate presences from absences that *resemble* occupied habitat, lowers measured skill in `r sprintf("%.0f%%", pct_drop)` of `r n_models` models (median ROC-AUC `r sprintf("%.2f", med_full)` -> `r sprintf("%.2f", med_in)`). 
-The naive scores are inflated by trivially rejecting absences far from suitable habitat.
+The naive scores are inflated by easily discerned absences far from suitable habitat.
 In decision terms the effect is stark: the naive curve looks uniformly excellent, while the AOA-corrected curve loses all value beyond a threshold of ~10%.
 
 ```{r}

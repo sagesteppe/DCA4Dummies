@@ -31,7 +31,7 @@ if (!exists("theme_cda")) theme_cda <- function() theme_minimal(base_size = 12)
 
 **Situation.** Our watershed patch delineation splits a region of suitable habitat wherever two probability peaks (*cores*) are separated by a deep enough valley (a *neck*). 
 That depth is controlled by `delta`: the minimum drop in predicted probability between two peaks required to keep them as separate patches.
-This appendix determines whether a *suitable* `delta` can be derived analytically from the data, or whether it can only be specified subjectively by a user.
+This appendix determines whether a *suitable* `delta` can be derived analytically from the data, or whether it can only be specified subjectively by a manager.
 
 **Experiment.** Each core is *born* at its summit probability and *dies* when the surface, flooded downward, spills it into a taller neighbour through a saddle.
 Its *prominence* is that survival depth, `peak − saddle`, and `delta` discards every core whose prominence falls below it.
@@ -144,7 +144,7 @@ None names one.
 
 ## The prominence spectrum has no gap
 
-```{r fig-survival}
+```{r}
 #| label: fig-delta-survival
 #| fig-cap: "Mean cores recovered per patch as delta rises. Dashed line: delta = 0.05; dotted line: stopping-rule value derived below."
 d_stop <- {
@@ -164,7 +164,7 @@ ggplot(surv, aes(delta, peaks_per_patch)) +
   theme_cda()
 ```
 
-```{r fig-spectrum}
+```{r}
 #| label: fig-delta-spectrum
 #| fig-cap: "Pooled core prominences (log10, > 1e-4). The comb is the prediction surface's 0.002 quantization (501 levels). Dashed line: default delta (0.05)."
 ggplot(prom[prominence > 1e-4], aes(log10(prominence))) +

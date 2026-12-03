@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 
-<title>Appendix 1: DCA Curves Corrected for landscape prevalence from Evaluation Data and Reported Scalars give Comparable Results</title>
+<title>Appendix 1: Summary and Per-point DCA Curves Corrected to Landscape Prevalence Give Comparable Results</title>
 <style>
 code{white-space: pre-wrap;}
 span.smallcaps{font-variant: small-caps;}
@@ -77,7 +77,7 @@ window.Quarto = {
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
-<h1 class="title">Appendix 1: DCA Curves Corrected for landscape prevalence from Evaluation Data and Reported Scalars give Comparable Results</h1>
+<h1 class="title">Appendix 1: Summary and Per-point DCA Curves Corrected to Landscape Prevalence Give Comparable Results</h1>
 </div>
 
 
@@ -94,9 +94,9 @@ window.Quarto = {
 </header>
 
 
-<p><strong>Situation.</strong> The summary route (reconstruct a decision curve from a model’s reported PR-AUC via a binormal ROC) requires only a reported PR-AUC but makes distributional assumptions. The per-point route (reweight the held-out predictions to the target prevalence) is exact but requires the raw predictions. Here we test whether the two routes disagree substantially.</p>
+<p><strong>Situation.</strong> The summary route (reconstruct a decision curve from a model’s reported PR-AUC via a binormal ROC) requires only a reported PR-AUC but makes distributional assumptions. The per-point route (reweight the evaluation set predictions to the target prevalence) is exact but requires the raw predictions. Here we test whether the two routes disagree substantially.</p>
 <p><strong>Experiment.</strong> For 128 SDMs spanning presence:absence ratios from 1:1 to 1:50, we computed the summary and per-point decision curves at a target landscape prevalence and recorded their gap. The gap is <code>net benefit (summary) − net benefit (exact)</code>, averaged over a prevalence-relative threshold window. We then (i) held the target prevalence at 2.5% and varied the P:A ratio, and (ii) swept the target prevalence from 1% to 50% to see whether the trend held across ratios. Each model’s binormal was anchored to its own reported PR-AUC at its evaluation prevalence, and each gap is a median across replicate seeds.</p>
-<p><strong>Result.</strong> The gap between the two methods is governed by the distance between a model’s <em>evaluation</em> prevalence (set by its P:A ratio, natural prevalence <span class="math inline">\(1/(1+\text{ratio})\)</span>) and the <em>target</em> prevalence. At a 2.5% target the summary route is optimistic for models evaluated at balanced ratios and converges on the per-point curve as the ratio approaches landscape prevalence; at a 50% target the pattern reverses, with balanced models favoured and rare-tuned models penalised. Calibration has no effect (hold-out Cox intercept, Spearman <span class="math inline">\(\approx 0.17\)</span>).</p>
+<p><strong>Result.</strong> The gap between the two methods is governed by the distance between a model’s <em>evaluation</em> prevalence (set by its P:A ratio, natural prevalence <span class="math inline">\(1/(1+\text{ratio})\)</span>) and the <em>target</em> prevalence. At a 2.5% target the summary route is optimistic for models evaluated at balanced ratios and converges on the per-point curve as the ratio approaches landscape prevalence; at a 50% target the pattern reverses, with balanced models favoured and rare-tuned models penalised. Calibration has no effect (evaluation set Cox intercept, Spearman <span class="math inline">\(\approx 0.17\)</span>).</p>
 <div class="cell" data-layout-align="center">
 <div class="cell-output-display">
 <div id="fig-gap-ratio" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center">

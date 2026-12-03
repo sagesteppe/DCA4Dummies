@@ -29,7 +29,7 @@ for (f in list.files(file.path(HERE, "R"), "^fn_.*\\.R$", full.names = TRUE)) so
 ```
 
 **Situation.** The summary route (reconstruct a decision curve from a model's reported PR-AUC via a binormal ROC) requires only a reported PR-AUC but makes distributional assumptions. 
-The per-point route (reweight the held-out predictions to the target prevalence) is exact but requires the raw predictions. 
+The per-point route (reweight the evaluation set predictions to the target prevalence) is exact but requires the raw predictions. 
 Here we test whether the two routes disagree substantially. 
 
 **Experiment.** For 128 SDMs spanning presence:absence ratios from 1:1 to 1:50, we computed the summary and per-point decision curves at a target landscape prevalence and recorded their gap.
@@ -85,7 +85,7 @@ plot_gap <- function(xvar, xlab) {
     scale_size_area(max_size = 4) +
     labs(x = xlab, y = "Mean net-benefit gap  (summary - exact)",
          title = sprintf("Summary-vs-exact DC gap at %.1f%% prevalence", 100 * PI),
-         subtitle = "Exploratory, one point per hold-out model; point size = hold-out n. Above 0 = summary route optimistic.") +
+         subtitle = "Exploratory, one point per model; point size = evaluation set n. Above 0 = summary route optimistic.") +
     theme_cda()
 }
 p_ratio <- plot_gap("pa_ratio", "Training P:A ratio (1 : x)") + scale_x_log10()
@@ -96,7 +96,7 @@ ggsave(file.path(HERE, "figures", "sweep_gap_vs_cox.png"),   p_cox,   width = 7,
 
 **Result.** The gap between the two methods is governed by the distance between a model's *evaluation* prevalence (set by its P:A ratio, natural prevalence $1/(1+\text{ratio})$) and the *target* prevalence.
 At a 2.5% target the summary route is optimistic for models evaluated at balanced ratios and converges on the per-point curve as the ratio approaches landscape prevalence; at a 50% target the pattern reverses, with balanced models favoured and rare-tuned models penalised.
-Calibration has no effect (hold-out Cox intercept, Spearman $\approx `r sprintf("%.2f", spear_cox)`$).
+Calibration has no effect (evaluation set Cox intercept, Spearman $\approx `r sprintf("%.2f", spear_cox)`$).
 
 ```{r}
 #| label: fig-gap-ratio

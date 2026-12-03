@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 
-<title>Appendix 7: Prominence is a Heuristic for Patch Delineation, not an Optimizable Parameter</title>
+<title>Appendix 7: Prominence Is a Heuristic for Patch Delineation, Not an Optimisable Parameter</title>
 <style>
 code{white-space: pre-wrap;}
 span.smallcaps{font-variant: small-caps;}
@@ -55,7 +55,7 @@ ul.task-list li input[type="checkbox"] {
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
-<h1 class="title">Appendix 7: Prominence is a Heuristic for Patch Delineation, not an Optimizable Parameter</h1>
+<h1 class="title">Appendix 7: Prominence Is a Heuristic for Patch Delineation, Not an Optimisable Parameter</h1>
 </div>
 
 
@@ -72,7 +72,7 @@ ul.task-list li input[type="checkbox"] {
 </header>
 
 
-<p><strong>Situation.</strong> Our watershed patch delineation splits a region of suitable habitat wherever two probability peaks (<em>cores</em>) are separated by a deep enough valley (a <em>neck</em>). That depth is controlled by <code>delta</code>: the minimum drop in predicted probability between two peaks required to keep them as separate patches. This appendix determines whether a <em>suitable</em> <code>delta</code> can be derived analytically from the data, or whether it can only be specified subjectively by a user.</p>
+<p><strong>Situation.</strong> Our watershed patch delineation splits a region of suitable habitat wherever two probability peaks (<em>cores</em>) are separated by a deep enough valley (a <em>neck</em>). That depth is controlled by <code>delta</code>: the minimum drop in predicted probability between two peaks required to keep them as separate patches. This appendix determines whether a <em>suitable</em> <code>delta</code> can be derived analytically from the data, or whether it can only be specified subjectively by a manager.</p>
 <p><strong>Experiment.</strong> Each core is <em>born</em> at its summit probability and <em>dies</em> when the surface, flooded downward, spills it into a taller neighbour through a saddle. Its <em>prominence</em> is that survival depth, <code>peak − saddle</code>, and <code>delta</code> discards every core whose prominence falls below it. Operationally the split is a fill on the inverted surface, <code>wbt_fill_depressions(1 - pr, max_depth = delta)</code>, so <code>delta</code> is measured in the same probability units as the predictions. A <em>suitable</em> <code>delta</code> would therefore announce itself as a gap in the distribution of core prominences, a scale separating noise bumps from genuine cores. We measured every core’s prominence across a stratified sample of the patches large enough to hold more than one core.</p>
 <p><strong>Result.</strong> We tested three ways for a data-intrinsic <code>delta</code>: the prominence spectrum, the grid resolution, and the shape of the raw surface. None names one.</p>
 <section id="the-prominence-spectrum-has-no-gap" class="level2">

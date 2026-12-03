@@ -31,11 +31,11 @@ cox_in   <- cox_of(ind[calibration == "raw"])
 
 raw <- ind[calibration == "raw"]; cal <- ind[calibration == "calibrated"]
 curves <- rbind(
-  data.table(pt = pt, nb = nb_exact(raw$Presence, raw$prob, PI, pt), strategy = "SDM — raw (as output)"),
-  data.table(pt = pt, nb = nb_exact(cal$Presence, cal$prob, PI, pt), strategy = "SDM — recalibrated"),
-  data.table(pt = pt, nb = nb_treat_all(PI, pt),                     strategy = "Survey all (treat-all)"),
-  data.table(pt = pt, nb = 0,                                        strategy = "Survey none (treat-none)"))
-lv <- c("SDM — raw (as output)", "SDM — recalibrated", "Survey all (treat-all)", "Survey none (treat-none)")
+  data.table(pt = pt, nb = nb_exact(raw$Presence, raw$prob, PI, pt), strategy = "SDM: raw (as output)"),
+  data.table(pt = pt, nb = nb_exact(cal$Presence, cal$prob, PI, pt), strategy = "SDM: recalibrated"),
+  data.table(pt = pt, nb = nb_treat_all(PI, pt),                     strategy = "Treat all"),
+  data.table(pt = pt, nb = 0,                                        strategy = "Treat none"))
+lv <- c("SDM: raw (as output)", "SDM: recalibrated", "Treat all", "Treat none")
 curves[, strategy := factor(strategy, levels = lv)]
 is_ref <- grepl("treat", curves$strategy)
 
@@ -44,14 +44,14 @@ p_cal <- ggplot(mapping = aes(pt, nb, colour = strategy)) +
   geom_line(data = curves[!is_ref], linewidth = 0.9) +
   annotate("text", x = 0.005, y = PI * 1.05, hjust = 0, vjust = 1, size = 3, colour = "grey25",
            label = sprintf("in-AOA cox intercept %.2f\nin-AOA cox slope %.2f", cox_in[["intercept"]], cox_in[["slope"]])) +
-  scale_colour_manual(values = c("SDM — raw (as output)" = cda_cols[["summary"]], "SDM — recalibrated" = cda_cols[["naive"]],
-                                 "Survey all (treat-all)" = cda_cols[["treat_all"]], "Survey none (treat-none)" = cda_cols[["treat_none"]]), name = NULL) +
+  scale_colour_manual(values = c("SDM: raw (as output)" = cda_cols[["summary"]], "SDM: recalibrated" = cda_cols[["naive"]],
+                                 "Treat all" = cda_cols[["treat_all"]], "Treat none" = cda_cols[["treat_none"]]), name = NULL) +
   scale_linetype_reference() +
   scale_x_continuous(labels = scales::percent) +
   coord_cartesian(ylim = c(-0.03, PI * 1.08)) +
   labs(x = expression("Threshold probability  " * p[t]), y = "Net benefit",
        title = sprintf("Calibration within the AOA: raw vs recalibrated (prevalence %.1f%%)", 100 * PI),
-       subtitle = sprintf("Pooled the model looks calibrated (slope %.2f); in-domain it is over-extreme (slope %.2f).",
+       subtitle = sprintf("Pooled the model looks calibrated (slope %.2f); inside the AOA it is over-extreme (slope %.2f).",
                           cox_pool[["slope"]], cox_in[["slope"]])) +
   theme_cda()
 ggsave(file.path(HERE, "figures", "dca_calibration.png"), p_cal, width = 9, height = 5, dpi = 150)

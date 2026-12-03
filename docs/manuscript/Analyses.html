@@ -6,9 +6,9 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-<meta name="dcterms.date" content="2026-11-29">
+<meta name="dcterms.date" content="2026-12-02">
 
-<title>Analyses — figures and tables for the main text</title>
+<title>Analyses: figures and tables for the main text</title>
 <style>
 code{white-space: pre-wrap;}
 span.smallcaps{font-variant: small-caps;}
@@ -80,8 +80,8 @@ window.Quarto = {
   <li><a href="#aoa-downgrade-naive-vs-in-domain" id="toc-aoa-downgrade-naive-vs-in-domain" class="nav-link" data-scroll-target="#aoa-downgrade-naive-vs-in-domain">AOA downgrade: naive vs in-domain</a></li>
   <li><a href="#patch-delineation-watershed" id="toc-patch-delineation-watershed" class="nav-link" data-scroll-target="#patch-delineation-watershed">Patch delineation (watershed)</a></li>
   <li><a href="#subpatch-delineation-survey-units" id="toc-subpatch-delineation-survey-units" class="nav-link" data-scroll-target="#subpatch-delineation-survey-units">Subpatch delineation (survey units)</a></li>
-  <li><a href="#subpatch-delineation-suitability-banding-alternative" id="toc-subpatch-delineation-suitability-banding-alternative" class="nav-link" data-scroll-target="#subpatch-delineation-suitability-banding-alternative">Subpatch delineation — suitability banding (alternative)</a></li>
-  <li><a href="#conceptual-decision-curve-illustrative-backup" id="toc-conceptual-decision-curve-illustrative-backup" class="nav-link" data-scroll-target="#conceptual-decision-curve-illustrative-backup">Conceptual decision curve (illustrative — backup)</a></li>
+  <li><a href="#subpatch-delineation-suitability-banding-alternative" id="toc-subpatch-delineation-suitability-banding-alternative" class="nav-link" data-scroll-target="#subpatch-delineation-suitability-banding-alternative">Subpatch delineation: suitability banding (alternative)</a></li>
+  <li><a href="#conceptual-decision-curve-illustrative-backup" id="toc-conceptual-decision-curve-illustrative-backup" class="nav-link" data-scroll-target="#conceptual-decision-curve-illustrative-backup">Conceptual decision curve (illustrative, backup)</a></li>
   </ul>
 </nav>
 </div>
@@ -89,7 +89,7 @@ window.Quarto = {
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
-<h1 class="title">Analyses — figures and tables for the main text</h1>
+<h1 class="title">Analyses: figures and tables for the main text</h1>
 </div>
 
 
@@ -100,7 +100,7 @@ window.Quarto = {
     <div>
     <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">November 29, 2026</p>
+      <p class="date">December 2, 2026</p>
     </div>
   </div>
   
@@ -124,7 +124,7 @@ window.Quarto = {
 <img src="Analyses_files/figure-html/fig-baseline-dca-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" width="1050">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-baseline-dca-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;1: Decision curve for one SDM (1:30 P:A, hold-out prevalence ~3.3%) at 2.5% landscape prevalence. The per-point and summary-metric routes track closely for this model; the marked point is the net benefit at the “survey five to find one” threshold.
+Figure&nbsp;1: Decision curve for one SDM (1:30 P:A, evaluation set prevalence ~3.3%) at 2.5% landscape prevalence. The per-point and summary-metric routes track closely for this model; the marked point is the net benefit at the “treat five to find one” threshold.
 </figcaption>
 </figure>
 </div>
@@ -133,7 +133,7 @@ Figure&nbsp;1: Decision curve for one SDM (1:30 P:A, hold-out prevalence ~3.3%) 
 </section>
 <section id="aoa-downgrade-naive-vs-in-domain" class="level2">
 <h2 class="anchored" data-anchor-id="aoa-downgrade-naive-vs-in-domain">AOA downgrade: naive vs in-domain</h2>
-<p>The same model scored two ways at 5% prevalence — <em>naive</em> on the full hold-out, and <em>AOA-honest</em> on the in-domain points only (presences vs the hard, environmentally-similar absences) — with both reweighted to the same prevalence. The gap is the inflation from trivially rejecting easy, far-from- suitable absences. (The ROC-AUC drop across all models is quantified in Appendix 4.)</p>
+<p>The same model scored two ways at 5% prevalence: <em>naive</em> on the full evaluation set, and <em>AOA-corrected</em> on the points inside the AOA only (presences vs the hard, environmentally similar absences), with both reweighted to the same prevalence. The gap is the inflation from easily discerned, far-from- suitable absences. (The ROC-AUC drop across all models is quantified in Appendix 4.)</p>
 <!-- Shared AOA-downgrade analysis, owned by Analyses.qmd and {{< include >}}'d into Appendix4.qmd
      so the figure and its ROC-drop statistics live in one place. The including document's setup
      chunk must already define HERE and load the fn_*.R helpers, data.table and ggplot2. It leaves
@@ -154,7 +154,7 @@ Figure&nbsp;1: Decision curve for one SDM (1:30 P:A, hold-out prevalence ~3.3%) 
 <img src="Analyses_files/figure-html/fig-aoa-inflation-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" width="1050">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-aoa-inflation-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;2: Naive (full hold-out) vs AOA-honest (in-domain) decision curve for the example model, both at 5% prevalence. The two agree only at the broadest thresholds; the gap is the inflation contributed by easy absences, and the in-domain curve drops below “survey none” well before the “survey five to find one” tolerance.
+Figure&nbsp;2: Naive (full evaluation set) vs AOA-corrected (inside AOA) decision curve for the example model, both at 5% prevalence. The two agree only at the broadest thresholds; the gap is the inflation contributed by easy absences, and the AOA-corrected curve drops below “treat none” well before the “treat five to find one” tolerance.
 </figcaption>
 </figure>
 </div>
@@ -167,15 +167,15 @@ Figure&nbsp;2: Naive (full hold-out) vs AOA-honest (in-domain) decision curve fo
 </section>
 <section id="subpatch-delineation-survey-units" class="level2">
 <h2 class="anchored" data-anchor-id="subpatch-delineation-survey-units">Subpatch delineation (survey units)</h2>
-<p>A delineated patch can be far larger than a crew can survey in a sensible unit (the largest here is ~390 acres). Split every patch above a maximum size into compact subpatches, each at or below <code>max_area_ac</code> acres, so each becomes a concrete survey/treatment unit, then polygonize the result for mapping. Within each oversized patch we cluster its cells by location (k-means on cell coordinates) into <code>k = ceil(area / max_area)</code> groups, bumping <code>k</code> up until no piece exceeds the cap; patches already under the cap pass through unchanged. Compact partitions, not true watersheds — a concave patch can yield a subpatch in disjoint pieces (a contiguity caveat for the largest, most irregular patches). Cached with an input signature like the patch raster above.</p>
+<p>A delineated patch can be far larger than a crew can survey in a sensible unit (the largest here is ~390 acres). Split every patch above a maximum size into compact subpatches, each at or below <code>max_area_ac</code> acres, so each becomes a concrete survey/treatment unit, then polygonize the result for mapping. Within each oversized patch we cluster its cells by location (k-means on cell coordinates) into <code>k = ceil(area / max_area)</code> groups, bumping <code>k</code> up until no piece exceeds the cap; patches already under the cap pass through unchanged. Compact partitions, not true watersheds: a concave patch can yield a subpatch in disjoint pieces (a contiguity caveat for the largest, most irregular patches). Cached with an input signature like the patch raster above.</p>
 </section>
 <section id="subpatch-delineation-suitability-banding-alternative" class="level2">
-<h2 class="anchored" data-anchor-id="subpatch-delineation-suitability-banding-alternative">Subpatch delineation — suitability banding (alternative)</h2>
-<p>An alternative to the compact k-means cap above, carried on this branch as a reusable lever. The delta investigation (Appendix 7) showed the prediction surface has no defensible prominence threshold, so instead of inventing splits we <strong>stratify each oversized patch by fixed suitability bands</strong>, then snap sub-threshold pieces into their highest-band contiguous neighbour, and finally cap anything still too big geometrically. Two deliberate choices: (1) the bands run on the <strong>raw, uncalibrated</strong> surface — the taxon is a ridge/talus endemic, so the linear high-suitability structure is <em>real habitat</em> and must not be smoothed away; (2) merge thresholds <strong>tighten as suitability rises</strong>, so the small, high-value ridge units are kept while the broad low aprons are cleaned of slivers. Band membership doubles as a per-unit priority tier. Base R only (no extra dependencies); cached like the rasters above.</p>
+<h2 class="anchored" data-anchor-id="subpatch-delineation-suitability-banding-alternative">Subpatch delineation: suitability banding (alternative)</h2>
+<p>An alternative to the compact k-means cap above, carried on this branch as a reusable lever. The delta investigation (Appendix 7) showed the prediction surface has no defensible prominence threshold, so instead of inventing splits we <strong>stratify each oversized patch by fixed suitability bands</strong>, then snap sub-threshold pieces into their highest-band contiguous neighbour, and finally cap anything still too big geometrically. Two deliberate choices: (1) the bands run on the <strong>raw, uncalibrated</strong> surface: the taxon is a ridge/talus endemic, so the linear high-suitability structure is <em>real habitat</em> and must not be smoothed away; (2) merge thresholds <strong>tighten as suitability rises</strong>, so the small, high-value ridge units are kept while the broad low aprons are cleaned of slivers. Band membership doubles as a per-unit priority tier. Base R only (no extra dependencies); cached like the rasters above.</p>
 </section>
 <section id="conceptual-decision-curve-illustrative-backup" class="level2">
-<h2 class="anchored" data-anchor-id="conceptual-decision-curve-illustrative-backup">Conceptual decision curve (illustrative — backup)</h2>
-<p>Backup of the tuned, self-contained example behind the main-text conceptual DCA figure. Not the case-study data. The model is deliberately <em>miscalibrated</em>: a share of true presences are poorly detected and score like absences, so (unlike a calibrated model) the curve does not dominate the references — it dips just below <em>treat all</em> at very low <span class="math inline">\(p_t\)</span>, and its tail droops as <span class="math inline">\(p_t\)</span> rises and the model sheds sites. Kept here so the simulation parameters aren’t lost; the annotated version lives in the manuscript.</p>
+<h2 class="anchored" data-anchor-id="conceptual-decision-curve-illustrative-backup">Conceptual decision curve (illustrative, backup)</h2>
+<p>Backup of the tuned, self-contained example behind the main-text conceptual DCA figure. Not the case-study data. The model is deliberately <em>miscalibrated</em>: a share of true presences are poorly detected and score like absences, so (unlike a calibrated model) the curve does not dominate the references: it dips just below <em>treat all</em> at very low <span class="math inline">\(p_t\)</span>, and its tail droops as <span class="math inline">\(p_t\)</span> rises and the model sheds sites. Kept here so the simulation parameters aren’t lost; the annotated version lives in the manuscript.</p>
 </section>
 
 </main>

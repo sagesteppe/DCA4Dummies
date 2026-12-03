@@ -7,11 +7,11 @@ date: last-modified
 
 A **rare plant** you manage has **8 known populations**; fall short of **12** and
 it gets **listed**, costing roughly **\$60,000**. A species distribution model
-(**SDM**) scores all **500** candidate sites for occupancy — but the plant is rare,
+(**SDM**) scores all **500** candidate sites for occupancy, but the plant is rare,
 only about **2%** of sites are occupied, and a field crew can visit perhaps
 **30**. *Where do you send them?*
 
-Decision curve analysis (DCA) answers that in one currency — **net benefit** — and
+Decision curve analysis (DCA) answers that in one currency, **net benefit**, and
 the [`lsed`](https://sagesteppe.github.io/lsed/) package rebuilds the whole curve
 from a single reported score. The three panels below are the method in miniature;
 full derivations and validation are in the
@@ -21,7 +21,7 @@ full derivations and validation are in the
 ## The threshold probability
 
 How sure must the model be before a site is worth a crew-day? That cutoff, $p_t$,
-encodes *your* costs — not a statistic:
+encodes *your* costs, not a statistic:
 
 $$\frac{p_t}{1 - p_t} = \frac{\text{cost of a wasted survey}}{\text{value of an occupied site found}}$$
 
@@ -31,7 +31,7 @@ DCA evaluates *every* $p_t$ at once. For any strategy, at threshold $p_t$:
 $$\text{Net benefit} = \frac{TP}{n} \;-\; \frac{FP}{n}\cdot\frac{p_t}{1 - p_t}$$
 :::
 
-"Survey nothing" always scores **0** — the baseline a model has to beat.
+"Treat none" always scores **0**, the baseline a model has to beat.
 
 ```{ojs}
 //| echo: false
@@ -102,7 +102,7 @@ function nbBinormal(mu, pi, t) {
   return pi * normCDF(mu - cc) - (1 - pi) * normCDF(-cc) * (t / (1 - t));
 }
 
-// nb_treat_all(): the "survey every site" reference
+// nb_treat_all(): the "treat all" reference
 nbTreatAll = (pi, t) => pi - (1 - pi) * (t / (1 - t))
 
 // P(X >= k) for X ~ Poisson(lambda)
@@ -128,17 +128,17 @@ CREW = 6400      // $ cost of deploying the crew for the season
 
 ## 1 · From a reported score to a decision curve
 
-A model reports one number on its test set — a **PR-AUC** (average precision).
+A model reports one number on its evaluation set: a **PR-AUC** (average precision).
 Fitting an equal-variance binormal ROC to that single scalar
 ([`ap_binormal`](https://sagesteppe.github.io/lsed/reference/ap_binormal.html),
 [`nb_binormal`](https://sagesteppe.github.io/lsed/reference/nb_binormal.html))
-reconstructs the full decision curve — no raw predictions required.
+reconstructs the full decision curve, with no raw predictions required.
 
 ::: {.widget}
 
 ```{ojs}
 //| echo: false
-viewof prauc1 = Inputs.range([0.10, 0.95], { value: 0.70, step: 0.01, label: "Reported PR-AUC (on the test set)" })
+viewof prauc1 = Inputs.range([0.10, 0.95], { value: 0.70, step: 0.01, label: "Reported PR-AUC (on the evaluation set)" })
 viewof pi0 = Inputs.range([0.05, 0.50], { value: 0.50, step: 0.01, label: "Evaluation-set prevalence (π₀)" })
 ```
 
@@ -149,7 +149,7 @@ impliedROC1 = normCDF(mu1 / Math.sqrt(2))     // implied_roc_auc = pnorm(mu / sq
 ptGrid1 = d3.range(0.02, 0.8001, 0.01)
 nbEval = ptGrid1.flatMap(t => [
   { pt: t, nb: nbBinormal(mu1, pi0, t), strategy: "Use the model" },
-  { pt: t, nb: nbTreatAll(pi0, t),      strategy: "Survey every site" }
+  { pt: t, nb: nbTreatAll(pi0, t),      strategy: "Treat all" }
 ])
 nbPeak1 = d3.max(ptGrid1, t => nbBinormal(mu1, pi0, t))
 ```
@@ -162,10 +162,10 @@ dcaEval = Plot.plot({
   title: `Decision curve rebuilt from PR-AUC = ${prauc1.toFixed(2)} at π₀ = ${(pi0*100).toFixed(0)}%`,
   x: { label: "Threshold probability  pₜ →", domain: [0, 0.8], grid: true, tickFormat: ".0%" },
   y: { label: "↑ Net benefit", domain: [Math.min(-0.02, -nbPeak1 * 0.4), Math.max(0.05, nbPeak1 * 1.15)], grid: true },
-  color: { domain: ["Use the model", "Survey every site"], range: ["#3987e5", "#d95926"], legend: true },
+  color: { domain: ["Use the model", "Treat all"], range: ["#3987e5", "#d95926"], legend: true },
   marks: [
     Plot.ruleY([0], { stroke: "#868e96", strokeDasharray: "4 3" }),
-    Plot.text([{ x: 0.78, y: 0 }], { x: "x", y: "y", text: ["survey nothing"], dy: -7, fill: "#868e96", fontSize: 10.5, textAnchor: "end" }),
+    Plot.text([{ x: 0.78, y: 0 }], { x: "x", y: "y", text: ["treat none"], dy: -7, fill: "#868e96", fontSize: 10.5, textAnchor: "end" }),
     Plot.line(nbEval, { x: "pt", y: "nb", stroke: "strategy", strokeWidth: 2.5, curve: "basis", clip: true }),
     Plot.tip(nbEval, Plot.pointerX({ x: "pt", y: "nb", stroke: "strategy", format: { pt: ".0%", nb: ".4f", strategy: true } }))
   ]
@@ -185,12 +185,12 @@ htl.html`<div class="readouts">
 
 ## 2 · Re-price the curve to landscape prevalence
 
-A test set is usually balanced; the landscape is not. Holding the fitted ROC fixed
-and re-pricing precision to the true prevalence $\pi$
+An evaluation set is usually balanced; the landscape is not. Holding the fitted ROC fixed
+and re-pricing precision to the landscape prevalence $\pi$
 ([`reweight`](https://sagesteppe.github.io/lsed/reference/reweight.html),
 [`ap_scalar_to_prev`](https://sagesteppe.github.io/lsed/reference/ap_scalar_to_prev.html))
 shows what the model is worth *where it will actually be used*. At 2% occupancy the
-"survey everything" line collapses and net benefits shrink by an order of magnitude.
+"treat all" line collapses and net benefits shrink by an order of magnitude.
 
 ::: {.widget}
 
@@ -206,7 +206,7 @@ apLand   = apBinormal(mu1, piL)      // PR-AUC re-priced to the landscape
 ptGrid2  = d3.range(0.02, 0.8001, 0.01)
 nbLand = ptGrid2.flatMap(t => [
   { pt: t, nb: nbBinormal(mu1, piL, t), strategy: "Use the model" },
-  { pt: t, nb: nbTreatAll(piL, t),      strategy: "Survey every site" }
+  { pt: t, nb: nbTreatAll(piL, t),      strategy: "Treat all" }
 ])
 nbPeakL = d3.max(ptGrid2, t => nbBinormal(mu1, piL, t))
 ```
@@ -219,10 +219,10 @@ dcaLand = Plot.plot({
   title: `Same model, re-priced to π = ${(piL*100).toFixed(1)}%`,
   x: { label: "Threshold probability  pₜ →", domain: [0, 0.8], grid: true, tickFormat: ".0%" },
   y: { label: "↑ Net benefit", domain: [Math.min(-0.01, -nbPeakL * 0.6), Math.max(0.01, nbPeakL * 1.2)], grid: true },
-  color: { domain: ["Use the model", "Survey every site"], range: ["#3987e5", "#d95926"], legend: true },
+  color: { domain: ["Use the model", "Treat all"], range: ["#3987e5", "#d95926"], legend: true },
   marks: [
     Plot.ruleY([0], { stroke: "#868e96", strokeDasharray: "4 3" }),
-    Plot.text([{ x: 0.78, y: 0 }], { x: "x", y: "y", text: ["survey nothing"], dy: -7, fill: "#868e96", fontSize: 10.5, textAnchor: "end" }),
+    Plot.text([{ x: 0.78, y: 0 }], { x: "x", y: "y", text: ["treat none"], dy: -7, fill: "#868e96", fontSize: 10.5, textAnchor: "end" }),
     Plot.line(nbLand, { x: "pt", y: "nb", stroke: "strategy", strokeWidth: 2.5, curve: "basis", clip: true }),
     Plot.tip(nbLand, Plot.pointerX({ x: "pt", y: "nb", stroke: "strategy", format: { pt: ".0%", nb: ".4f", strategy: true } }))
   ]
@@ -234,7 +234,7 @@ dcaLand = Plot.plot({
 htl.html`<div class="readouts">
   <div class="tile"><div class="label">PR-AUC at π₀ = ${(pi0*100).toFixed(0)}%</div><div class="value">${apEval1.toFixed(3)}</div><div class="sub">as reported</div></div>
   <div class="tile"><div class="label">PR-AUC at π = ${(piL*100).toFixed(1)}%</div><div class="value">${apLand.toFixed(3)}</div><div class="sub">re-priced to landscape</div></div>
-  <div class="tile"><div class="label">Peak net benefit</div><div class="value">${nbPeakL.toFixed(4)}</div><div class="sub">per site — small, but real</div></div>
+  <div class="tile"><div class="label">Peak net benefit</div><div class="value">${nbPeakL.toFixed(4)}</div><div class="sub">per site: small, but real</div></div>
 </div>`
 ```
 
@@ -243,7 +243,7 @@ htl.html`<div class="readouts">
 ## 3 · Cost–benefit: what the curve buys you {#cost-benefit}
 
 Net benefit per site is tiny at 2% prevalence (you just saw ~0.006), which feels
-abstract. Set your actual costs — the threshold $p_t$ follows from them — and the
+abstract. Set your actual costs (the threshold $p_t$ follows from them) and the
 curve translates into **populations found** and **dollars**.
 
 ::: {.widget}
@@ -303,19 +303,19 @@ htl.html`<div class="readouts">
     cls = "win";
     msg = html`Your costs set <b>pₜ = ${(pt3*100).toFixed(0)}%</b>. Surveying the model's
       top ${nSurvey3} sites, you expect <b>${finds3.toFixed(1)} of the ${NEED}</b> populations
-      you need — a <b>${(pwin3*100).toFixed(0)}%</b> chance of staying off the list, worth
+      you need, a <b>${(pwin3*100).toFixed(0)}%</b> chance of staying off the list, worth
       <b>${money(dollars3)}</b>.`;
   } else if (pwin3 >= 0.3) {
     cls = "tie";
     msg = html`At <b>pₜ = ${(pt3*100).toFixed(0)}%</b> you've a <b>${(pwin3*100).toFixed(0)}%</b>
       shot. ${idle > 1 ? html`You're flagging only ${nFlag3} sites and leaving <b>${idle} crew-days
-      idle</b> — the crew is paid for the season, so lower the wasted-survey cost (and thus pₜ)
+      idle</b>: the crew is paid for the season, so lower the wasted-survey cost (and thus pₜ)
       to put them all to work.` : html`A stronger model or more capacity moves the needle most here.`}`;
   } else {
     cls = "lose";
     msg = html`At <b>pₜ = ${(pt3*100).toFixed(0)}%</b> the odds of clearing the bar are only
       <b>${(pwin3*100).toFixed(0)}%</b>. ${idle > 1 ? html`You're using just ${nSurvey3} of
-      ${capacity} crew-days — lower pₜ to use the rest.` : html`This model and crew can't reliably
+      ${capacity} crew-days; lower pₜ to use the rest.` : html`This model and crew can't reliably
       reach ${TARGET}; a better SDM or a bigger crew is the fix.`}`;
   }
   return htl.html`<div class="verdict ${cls}">${msg}</div>`;
@@ -328,7 +328,7 @@ htl.html`<div class="readouts">
 Everything runs in your browser. The decision curves are exact
 ([`nb_binormal`](https://sagesteppe.github.io/lsed/reference/nb_binormal.html));
 the <strong>P(avoid listing)</strong> tile is a Poisson approximation to the count
-of occupied sites among those surveyed — the manuscript uses the full simulation.
+of occupied sites among those surveyed; the manuscript uses the full simulation.
 </p>
 
 ## Appendices
@@ -336,25 +336,25 @@ of occupied sites among those surveyed — the manuscript uses the full simulati
 Supporting analyses and derivations. Each opens in your browser; a typeset PDF of
 every appendix also ships with the manuscript.
 
-- [**Appendix 1** — Comparison of DCA curves from reported scalars and test data](manuscript/Appendix1.html)
-  — when the cheap summary route (reconstruct the curve from a reported PR-AUC) disagrees with the exact per-point route.
-- [**Appendix 2** — Decision curves are resilient to mis-estimated landscape prevalence](manuscript/Appendix2.html)
-  — how far prevalence can be off before the ranking changes.
-- [**Appendix 3** — A default plausibility band for repeated SDMs](manuscript/Appendix3.html)
-  — calculating an expected spread across replicate models.
-- [**Appendix 4** — Correcting for the model's area of applicability](manuscript/Appendix4.html)
-  — restricting scores to where the model is actually applicable (AOA).
-- [**Appendix 5** — Areas of applicability shrink with the number of covariates](manuscript/Appendix5.html)
-  — the AOA contracts as model dimensionality grows.
-- [**Appendix 6** — Spatial structure in model residuals](manuscript/Appendix6.html)
-  — a diagnostic for spatially structured mis-prediction a decision curve cannot reveal.
-- [**Appendix 7** — Choosing the prominence threshold (δ) for patch delineation](manuscript/Appendix7.html)
-  — selecting the cutoff that separates patches.
-- [**Appendix 8** — Priority ranking of patches](manuscript/Appendix8.html)
-  — ordering delineated patches for survey.
+- [**Appendix 1**: Summary and Per-point DCA Curves Corrected to Landscape Prevalence Give Comparable Results](manuscript/Appendix1.html)
+  Compares the cheap summary route (rebuilding the curve from a reported PR-AUC) with the exact per-point route.
+- [**Appendix 2**: Decision Curves Are Robust to Moderate Misestimation of Landscape Prevalence](manuscript/Appendix2.html)
+  How far the estimated prevalence can be off before the recommendation changes.
+- [**Appendix 3**: A Default PR-AUC Plausibility Band Can Be Estimated from Repeated SDMs](manuscript/Appendix3.html)
+  The expected spread of PR-AUC across replicate models.
+- [**Appendix 4**: Restricting DCA Curves to the Model's Area of Applicability Lowers Apparent Skill but Leaves Net Benefit Positive](manuscript/Appendix4.html)
+  Scoring only where the model can reliably predict (the AOA).
+- [**Appendix 5**: Areas of Applicability Shrink as a Function of the Number of Covariates in a Model](manuscript/Appendix5.html)
+  The AOA contracts as the number of covariates grows.
+- [**Appendix 6**: Kriging Model Residuals Can Reduce Spatial Bias in Predicted Surfaces](manuscript/Appendix6.html)
+  Diagnosing and correcting spatially structured mis-prediction, which a decision curve cannot reveal.
+- [**Appendix 7**: Prominence Is a Heuristic for Patch Delineation, Not an Optimisable Parameter](manuscript/Appendix7.html)
+  Why the prominence threshold (δ) has no analytical optimum.
+- [**Appendix 8**: Units Can Be Prioritised with a Simple Additive Ranking Metric](manuscript/Appendix8.html)
+  Ordering survey units for field work from suitability, distance, past survey effort, accessibility and complementarity.
 
 <p style="font-size:0.85rem;color:#898781">
-Built with <a href="https://quarto.org">Quarto</a> + Observable JS — everything runs
+Built with <a href="https://quarto.org">Quarto</a> + Observable JS. Everything runs
 in your browser, nothing is sent anywhere. Source:
 <a href="https://github.com/sagesteppe/DCA4Dummies">github.com/sagesteppe/DCA4Dummies</a>.
 </p>

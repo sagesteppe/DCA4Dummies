@@ -1,0 +1,26 @@
+\begin{figure}
+\centering
+\pandocbounded{\includegraphics[keepaspectratio]{UnderstandingBenefitsModelsLandManagement_files/UnderstandingBenefitsModelsLandManagement_files/figure-latex/conceptual-dca-1.pdf}}
+\caption{\label{fig:conceptual-dca}The anatomy of a decision curve. Net benefit (y) is plotted against the threshold probability \(p_t\) (x) for three strategies: \emph{treat none}, \emph{treat all}, and a \emph{model} that ranks sites by predicted suitability. The dotted line marks the 1:10 threshold (\(p_t\) = 0.10), and the shaded region is the model's net benefit over the better of the two references. Illustrative data.}
+\end{figure}
+\efloatseparator
+ 
+\begin{figure}
+\centering
+\pandocbounded{\includegraphics[keepaspectratio]{UnderstandingBenefitsModelsLandManagement_files/a827a45f97d03d275542477d18c03e49fb6b4215.png}}
+\caption{Net benefit of one SDM at 5\% prevalence, from the binormal assumption on the reported PR-AUC (summary) and from evaluation set predictions (per-point). The model was trained at a P:A ratio near landscape prevalence. Dotted line: \(p_t\) = 0.20.}\label{fig-naive-dca}
+\end{figure}
+\efloatseparator
+ 
+\begin{figure}
+\centering
+\pandocbounded{\includegraphics[keepaspectratio]{UnderstandingBenefitsModelsLandManagement_files/5571497b62f25c725e74d3ce564cf257f26d3534.png}}
+\caption{Decision curves for one model at 5\% prevalence, calculated on the whole evaluation set (naive, orange) and restricted to the area of applicability (AOA-corrected, blue), with treat-all and treat-none references.}\label{fig-aoa}
+\end{figure}
+\efloatseparator
+ 
+\begin{figure}
+\centering
+\pandocbounded{\includegraphics[keepaspectratio]{UnderstandingBenefitsModelsLandManagement_files/ab58e48f464ce881ea0a47f259f3593cbc510a6b.png}}
+\caption{Decision curves within the AOA at 5\% prevalence, from raw SDM output (gold) and recalibrated probabilities (green), with treat-all and treat-none references. Cox calibration slope: whole evaluation set 1.02; AOA 0.82. Points outside the AOA are omitted (too few presences).}\label{fig-calibration}
+\end{figure}
